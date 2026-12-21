@@ -31,4 +31,21 @@ export const spriteSheet: Record<string, SpritesheetData> = {
     },
     meta: { scale: 1 }
   },
+  asteroid_set: {
+    frames: {
+      'asteroid01': { frame: { x: 0, y: 0, w: 200, h: 200 } },
+      'asteroid02': { frame: { x: 200, y: 0, w: 200, h: 200 } },
+      'asteroid03': { frame: { x: 400, y: 0, w: 200, h: 200 } },
+      'asteroid04': { frame: { x: 600, y: 0, w: 200, h: 200 } },
+      'asteroid05': { frame: { x: 0, y: 200, w: 200, h: 200 } },
+      'asteroid06': { frame: { x: 200, y: 200, w: 200, h: 200 } },
+      'asteroid07': { frame: { x: 400, y: 200, w: 200, h: 200 } },
+      'asteroid08': { frame: { x: 600, y: 200, w: 200, h: 200 } },
+      'asteroid09': { frame: { x: 0, y: 400, w: 200, h: 200 } },
+      'asteroid10': { frame: { x: 200, y: 400, w: 200, h: 200 } },
+      'asteroid11': { frame: { x: 400, y: 400, w: 200, h: 200 } },
+      'asteroid12': { frame: { x: 600, y: 400, w: 200, h: 200 } },
+    },
+    meta: { scale: 1 }
+  },
 }

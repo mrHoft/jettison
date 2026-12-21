@@ -11,7 +11,7 @@
 - Implement fuel/energy depletion logic and associated speed/turn penalties.
 - Integrate input handling (Keyboard + Pointer drag).
 
-## Task 3: Mining & Interaction
+## Task 3: Mining & Interaction (done)
 - Implement Asteroid spawning and mineral extraction logic.
 - Build Extractor system (range, power, energy cost, raycast targeting).
 - Build Tractor Beam system (pull physics, range, energy cost).

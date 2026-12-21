@@ -1,7 +1,10 @@
-import type { Container } from 'pixi.js'
+import { Graphics, type Container } from 'pixi.js'
 
 import { DEFAULT_SHIP_ID } from '../data/ships'
+import { AsteroidField } from '../game/asteroidField'
+import { ExtractorSystem } from '../game/extractor'
 import { PlayerShip } from '../game/player'
+import { TractorSystem } from '../game/tractor'
 import { input } from '../input/input'
 import { gameState } from '../state/state'
 import { clamp } from '../utils/math'
@@ -13,7 +16,11 @@ const MARGIN = 44
 export class SpaceScreen extends ScreenBase {
   protected readonly name = 'space'
   private readonly stars = new Starfield()
-  private readonly ship = new PlayerShip(DEFAULT_SHIP_ID)
+  private readonly field = new AsteroidField()
+  private readonly beams = new Graphics()
+  private readonly ship: PlayerShip
+  private readonly extractor: ExtractorSystem
+  private readonly tractor: TractorSystem
   private readonly header = createLabel('Open Space', {
     size: 11,
     color: 0xec9c5d,
@@ -31,7 +38,7 @@ export class SpaceScreen extends ScreenBase {
     alpha: 0.85,
     letterSpacing: 1,
   })
-  private readonly hint = createLabel('W/↑ thrust · S/↓ brake · A/D or ←/→ turn · drag to steer', {
+  private readonly hint = createLabel('W/↑ thrust · S/↓ brake · A/D or ←/→ turn · Space/pointer mine · drag to steer', {
     size: 11,
     color: 0x90a0bb,
     alpha: 0.55,
@@ -55,10 +62,19 @@ export class SpaceScreen extends ScreenBase {
   private viewWidth = 0
   private viewHeight = 0
 
+  constructor() {
+    super()
+    this.ship = new PlayerShip(DEFAULT_SHIP_ID)
+    this.extractor = new ExtractorSystem(this.ship.units)
+    this.tractor = new TractorSystem(this.ship.units)
+  }
+
   protected build(layer: Container) {
     layer.addChild(
       this.stars,
+      this.field,
       this.ship,
+      this.beams,
       this.header,
       this.subtitle,
       this.status,
@@ -90,6 +106,7 @@ export class SpaceScreen extends ScreenBase {
       this.ship.body.y = height * 0.52
       this.ship.position.set(this.ship.body.x, this.ship.body.y)
     }
+    this.field.layout(width, height, { x: this.ship.body.x, y: this.ship.body.y, radius: 140 })
 
     const dockGap = 12
     const buttonsY = height - MARGIN - 25
@@ -102,9 +119,14 @@ export class SpaceScreen extends ScreenBase {
   }
 
   protected onUpdate(deltaMS: number) {
+    const deltaSeconds = Math.min(deltaMS, 100) / 1000
     const controls = input.read()
-    this.ship.update(Math.min(deltaMS, 100) / 1000, controls)
+    const extractorDrain = this.extractor.update(deltaSeconds, this.ship.body, this.field, controls.action)
+    const tractorDrain = this.tractor.update(deltaSeconds, this.ship.body, this.field)
+    this.ship.update(deltaSeconds, controls, extractorDrain + tractorDrain)
+    this.field.update(deltaSeconds)
     this.wrapShip()
+    this.drawBeams()
     this.updateStatus()
   }
 
@@ -120,13 +142,45 @@ export class SpaceScreen extends ScreenBase {
     else if (body.y > this.viewHeight + margin) body.y -= height
   }
 
+  private drawBeams() {
+    this.beams.clear()
+
+    const target = this.extractor.target
+    if (this.extractor.active && target && !target.depleted) {
+      const anchors = this.ship.scheme.extractor
+      const count = Math.min(this.extractor.activeUnitCount, anchors.length)
+      for (let i = 0; i < count; i += 1) {
+        const start = this.ship.getAnchorWorld(anchors[i])
+        this.beams
+          .moveTo(start.x, start.y)
+          .lineTo(target.x, target.y)
+          .stroke({ width: 2, color: 0xffc26b, alpha: 0.72 })
+      }
+      this.beams
+        .circle(target.x, target.y, target.radius + 4)
+        .stroke({ width: 1, color: 0xffc26b, alpha: 0.28 })
+    }
+
+    const chunk = this.tractor.target
+    if (this.tractor.active && chunk) {
+      this.beams
+        .moveTo(this.ship.body.x, this.ship.body.y)
+        .lineTo(chunk.x, chunk.y)
+        .stroke({ width: 1.5, color: 0x9fe8ff, alpha: 0.6 })
+    }
+  }
+
   private updateStatus() {
     const body = this.ship.body
+    const cargo = body.cargo
     const fuelState = body.hasFuel ? '' : '  NO FUEL'
+    const cargoState = cargo.remaining <= 0 ? ' FULL' : ''
+    const activity = this.extractor.active ? '  MINING' : this.tractor.active ? '  TRACTOR' : ''
     this.status.text = [
       `SPD ${Math.round(body.speed)}`,
       `FUEL ${body.fuel.toFixed(0)}/${body.stats.fuel}`,
       `ENERGY ${body.energy.toFixed(0)}/${body.stats.energy}`,
-    ].join('   ') + fuelState
+      `CARGO ${cargo.used}/${cargo.capacity}`,
+    ].join('   ') + fuelState + cargoState + activity
   }
 }

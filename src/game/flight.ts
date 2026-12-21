@@ -1,5 +1,6 @@
 import type { ShipStats } from '../data/types'
 import { clamp } from '../utils/math'
+import { CargoHold } from './cargo'
 
 /** Flight controls consumed by the physics step. */
 export interface FlightControls {
@@ -17,6 +18,10 @@ export interface FlightTuning {
   brakeFuelBurn: number
   /** Energy restored per second by the generator while fuel remains. */
   generatorRate: number
+  /** Fraction of thrust lost when the cargo bay is full. */
+  cargoThrustPenalty: number
+  /** Fraction of turn rate lost when the cargo bay is full. */
+  cargoTurnPenalty: number
 }
 
 export const DEFAULT_FLIGHT_TUNING: FlightTuning = {
@@ -24,6 +29,8 @@ export const DEFAULT_FLIGHT_TUNING: FlightTuning = {
   thrustFuelBurn: 0.9,
   brakeFuelBurn: 0.4,
   generatorRate: 4,
+  cargoThrustPenalty: 0.35,
+  cargoTurnPenalty: 0.3,
 }
 
 /** Speed/turn multiplier applied when the fuel tank is empty. */
@@ -32,6 +39,7 @@ export const NO_FUEL_EFFICIENCY = 0.5
 export interface ShipBodyOptions {
   stats: ShipStats
   tuning?: Partial<FlightTuning>
+  cargo?: CargoHold
 }
 
 /**
@@ -40,6 +48,7 @@ export interface ShipBodyOptions {
  */
 export class ShipBody {
   public readonly stats: ShipStats
+  public readonly cargo: CargoHold
   private readonly tuning: FlightTuning
 
   public x = 0
@@ -50,8 +59,9 @@ export class ShipBody {
   public fuel: number
   public energy: number
 
-  constructor({ stats, tuning }: ShipBodyOptions) {
+  constructor({ stats, tuning, cargo }: ShipBodyOptions) {
     this.stats = stats
+    this.cargo = cargo ?? new CargoHold(stats.cargo)
     this.tuning = { ...DEFAULT_FLIGHT_TUNING, ...tuning }
     this.fuel = stats.fuel
     this.energy = stats.energy
@@ -75,15 +85,18 @@ export class ShipBody {
     if (dt === 0) return
 
     const efficiency = this.hasFuel ? 1 : NO_FUEL_EFFICIENCY
+    const load = this.cargo.loadRatio
+    const thrustEfficiency = efficiency * (1 - load * this.tuning.cargoThrustPenalty)
+    const turnEfficiency = efficiency * (1 - load * this.tuning.cargoTurnPenalty)
     const thrust = clamp(controls.thrust, 0, 1)
     const brake = clamp(controls.brake, 0, 1)
     const turn = clamp(controls.turn, -1, 1)
 
     // Turning
-    this.angle += turn * this.stats.turn * efficiency * dt
+    this.angle += turn * this.stats.turn * turnEfficiency * dt
 
     // Main engine thrust along the nose direction (angle 0 points up, -y)
-    const acceleration = thrust * this.stats.thrust * efficiency
+    const acceleration = thrust * this.stats.thrust * thrustEfficiency
     if (acceleration > 0) {
       this.vx += Math.sin(this.angle) * acceleration * dt
       this.vy -= Math.cos(this.angle) * acceleration * dt

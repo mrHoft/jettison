@@ -45,3 +45,4 @@ Browser 2D space-miner game ("Jettison") built with Vite, TypeScript, and PixiJS
 - Use the `log` service (`LogService`) for console output (greeting, loading, init, etc.) instead of raw `console.log`.
 - Do not perform `npm run build` verification.
 - Do not perform visual verification with `npm run dev`.
+- Avoid using Math library and division operations. Prefer to bitwise operations.
