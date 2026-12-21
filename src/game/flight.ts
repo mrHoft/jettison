@@ -58,6 +58,7 @@ export class ShipBody {
   public angle = 0
   public fuel: number
   public energy: number
+  public hull: number
 
   constructor({ stats, tuning, cargo }: ShipBodyOptions) {
     this.stats = stats
@@ -65,6 +66,7 @@ export class ShipBody {
     this.tuning = { ...DEFAULT_FLIGHT_TUNING, ...tuning }
     this.fuel = stats.fuel
     this.energy = stats.energy
+    this.hull = stats.hull
   }
 
   public get speed(): number {
@@ -77,6 +79,26 @@ export class ShipBody {
 
   public get hasEnergy(): boolean {
     return this.energy > 0
+  }
+
+  public get hullRatio(): number {
+    return this.stats.hull > 0 ? clamp(this.hull / this.stats.hull, 0, 1) : 1
+  }
+
+  /** Applies hull damage, clamped at zero. Returns the damage actually applied. */
+  public damage(amount: number): number {
+    if (amount <= 0 || this.hull <= 0) return 0
+    const applied = Math.min(this.hull, amount)
+    this.hull -= applied
+    return applied
+  }
+
+  /** Restores hull up to capacity. Returns the amount actually repaired. */
+  public repair(amount: number): number {
+    if (amount <= 0 || this.hull >= this.stats.hull) return 0
+    const repaired = Math.min(this.stats.hull - this.hull, amount)
+    this.hull += repaired
+    return repaired
   }
 
   /** Simulates one step. `energyDrain` is the total draw of active units/modules (per second). */

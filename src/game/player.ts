@@ -2,7 +2,8 @@ import { Container } from 'pixi.js'
 
 import { anchorToLocal, getShipScheme, type AnchorPoint, type ShipScheme } from '../data/ship.scheme'
 import { DEFAULT_SHIP_ID, SHIP_CATALOG } from '../data/ships'
-import type { Unit } from '../data/types'
+import type { Module, Unit } from '../data/types'
+import { MODULES } from '../data/modules'
 import { UNITS } from '../data/units'
 import type { ControlState } from '../input/input'
 import type { CargoHold } from './cargo'
@@ -11,23 +12,43 @@ import { ShipView } from './shipView'
 
 /** Starter loadout used until equipment management is implemented. */
 export const DEFAULT_UNIT_LOADOUT = ['extractor1', 'tractor1']
+export const DEFAULT_MODULE_LOADOUT = ['auto_repair1']
+
+/** Collision radius in ship-frame pixels (before display scale). */
+const SHIP_COLLISION_RADIUS = 38
+/** Minimum local anchor projection (px) for a slot to count as on the impacted side. */
+const SIDE_IMPACT_MARGIN = 6
 
 /** Player ship entity: physics body, fitted units, cargo and Pixi view. */
 export class PlayerShip extends Container {
   public readonly body: ShipBody
   public readonly scheme: ShipScheme
   public readonly units: Unit[]
+  public readonly modules: Module[]
+  /** Ship-scheme slot index for each entry in `units`, kept parallel as units are destroyed. */
+  private readonly unitSlots: number[] = []
   private readonly view: ShipView
 
-  constructor(shipId = DEFAULT_SHIP_ID, unitIds: string[] = DEFAULT_UNIT_LOADOUT) {
+  constructor(
+    shipId = DEFAULT_SHIP_ID,
+    unitIds: string[] = DEFAULT_UNIT_LOADOUT,
+    moduleIds: string[] = DEFAULT_MODULE_LOADOUT,
+  ) {
     super()
     const ship = SHIP_CATALOG[shipId] ?? SHIP_CATALOG[DEFAULT_SHIP_ID]
     this.scheme = getShipScheme(ship.id)
     this.body = new ShipBody({ stats: ship.stats })
     this.units = []
-    for (const id of unitIds) {
+    unitIds.forEach((id, slot) => {
       const unit = UNITS[id]
-      if (unit) this.units.push(unit)
+      if (!unit) return
+      this.units.push(unit)
+      this.unitSlots.push(slot)
+    })
+    this.modules = []
+    for (const id of moduleIds) {
+      const module = MODULES[id]
+      if (module) this.modules.push(module)
     }
     this.view = new ShipView(ship.id, this.scheme)
     this.addChild(this.view)
@@ -35,6 +56,37 @@ export class PlayerShip extends Container {
 
   public get cargo(): CargoHold {
     return this.body.cargo
+  }
+
+  public get collisionRadius(): number {
+    return SHIP_COLLISION_RADIUS * this.scale.x
+  }
+
+  /**
+   * Destroys fitted units whose slot anchors lie on the impacted side.
+   * `impactX`/`impactY` point from the ship toward the impact source in world space.
+   */
+  public destroyUnitsOnSide(impactX: number, impactY: number): Unit[] {
+    const length = Math.hypot(impactX, impactY)
+    if (length <= 0) return []
+
+    const cos = Math.cos(this.body.angle)
+    const sin = Math.sin(this.body.angle)
+    const localX = (impactX * cos + impactY * sin) / length
+    const localY = (-impactX * sin + impactY * cos) / length
+
+    const destroyed: Unit[] = []
+    for (let i = this.unitSlots.length - 1; i >= 0; i -= 1) {
+      const anchor = this.scheme.units[this.unitSlots[i]]
+      if (!anchor) continue
+      const local = anchorToLocal(anchor)
+      const alignment = local.x * localX + local.y * localY
+      if (alignment <= SIDE_IMPACT_MARGIN) continue
+      destroyed.push(this.units[i])
+      this.units.splice(i, 1)
+      this.unitSlots.splice(i, 1)
+    }
+    return destroyed.reverse()
   }
 
   /** Converts a normalized ship scheme anchor into world coordinates. */

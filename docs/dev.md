@@ -17,11 +17,14 @@
 - Build Tractor Beam system (pull physics, range, energy cost).
 - Implement Cargo system (capacity limits, mass affecting ship physics).
 
-## Task 4: Hazards & Damage
+## Task 4: Hazards & Damage (done)
 - Implement collision detection (Asteroids vs. Ship) and hull damage calculation.
 - Add side-impact logic for destroying specific units.
 - Implement space anomalies (radiation/energy drain) and meteorite showers (random hull damage).
 - Add Auto-repair module logic.
+
+## Additional task: Pointer control fix
+- Make trust and brake trigger on Pointer drag in ship rotation angle direction.
 
 ## Task 5: World & Navigation
 - Build procedural sector generator (dense/loose belts, open space, background stars).

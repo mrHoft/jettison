@@ -8,15 +8,23 @@ import type { ShipBody } from './flight'
  * asteroid in range fire together when action is held.
  */
 export class ExtractorSystem {
-  private readonly units: Unit[]
-  public readonly range: number
+  private units: Unit[] = []
+  public range = 0
   public target: Asteroid | null = null
   public active = false
   public activeUnitCount = 0
 
   constructor(units: Unit[]) {
+    this.setUnits(units)
+  }
+
+  /** Rebuilds the active extractor list after the fitted loadout changes. */
+  public setUnits(units: Unit[]) {
     this.units = units.filter(unit => unit.type === 'extractor')
     this.range = this.units.reduce((max, unit) => Math.max(max, unit.range ?? 0), 0)
+    this.target = null
+    this.active = false
+    this.activeUnitCount = 0
   }
 
   /** Simulates one step and returns the energy drain (per second) of active units. */

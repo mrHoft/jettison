@@ -2,7 +2,10 @@ import { Graphics, type Container } from 'pixi.js'
 
 import { DEFAULT_SHIP_ID } from '../data/ships'
 import { AsteroidField } from '../game/asteroidField'
+import { resolveShipAsteroidCollisions, type CollisionResult } from '../game/collision'
 import { ExtractorSystem } from '../game/extractor'
+import { HazardSystem } from '../game/hazards'
+import { ModuleSystem } from '../game/modules'
 import { PlayerShip } from '../game/player'
 import { TractorSystem } from '../game/tractor'
 import { input } from '../input/input'
@@ -17,10 +20,12 @@ export class SpaceScreen extends ScreenBase {
   protected readonly name = 'space'
   private readonly stars = new Starfield()
   private readonly field = new AsteroidField()
+  private readonly hazards = new HazardSystem()
   private readonly beams = new Graphics()
   private readonly ship: PlayerShip
   private readonly extractor: ExtractorSystem
   private readonly tractor: TractorSystem
+  private readonly modules: ModuleSystem
   private readonly header = createLabel('Open Space', {
     size: 11,
     color: 0xec9c5d,
@@ -36,6 +41,12 @@ export class SpaceScreen extends ScreenBase {
     size: 12,
     color: 0xd4e8ec,
     alpha: 0.85,
+    letterSpacing: 1,
+  })
+  private readonly alert = createLabel('', {
+    size: 12,
+    color: 0xff6b6b,
+    alpha: 0.95,
     letterSpacing: 1,
   })
   private readonly hint = createLabel('W/↑ thrust · S/↓ brake · A/D or ←/→ turn · Space/pointer mine · drag to steer', {
@@ -61,12 +72,14 @@ export class SpaceScreen extends ScreenBase {
   private positioned = false
   private viewWidth = 0
   private viewHeight = 0
+  private alertTimer = 0
 
   constructor() {
     super()
     this.ship = new PlayerShip(DEFAULT_SHIP_ID)
     this.extractor = new ExtractorSystem(this.ship.units)
     this.tractor = new TractorSystem(this.ship.units)
+    this.modules = new ModuleSystem(this.ship.modules)
   }
 
   protected build(layer: Container) {
@@ -74,10 +87,12 @@ export class SpaceScreen extends ScreenBase {
       this.stars,
       this.field,
       this.ship,
+      this.hazards,
       this.beams,
       this.header,
       this.subtitle,
       this.status,
+      this.alert,
       this.hint,
       this.dockButton,
       this.menuButton,
@@ -96,6 +111,7 @@ export class SpaceScreen extends ScreenBase {
     this.viewWidth = width
     this.viewHeight = height
     this.stars.layout(width, height)
+    this.hazards.layout(width, height)
 
     const displayScale = clamp(Math.min(width, height) / 1800, 0.25, 0.55)
     this.ship.scale.set(displayScale)
@@ -115,19 +131,59 @@ export class SpaceScreen extends ScreenBase {
     this.header.position.set(MARGIN, 36)
     this.subtitle.position.set(MARGIN, 58)
     this.status.position.set(MARGIN, 82)
+    this.alert.position.set(MARGIN, 104)
     this.hint.position.set(MARGIN, height - 30)
   }
 
   protected onUpdate(deltaMS: number) {
     const deltaSeconds = Math.min(deltaMS, 100) / 1000
+    if (this.alertTimer > 0) {
+      this.alertTimer -= deltaSeconds
+      if (this.alertTimer <= 0) this.alert.text = ''
+    }
+
     const controls = input.read()
+    const radiationDrain = this.hazards.update(deltaSeconds, this.ship)
+    const moduleDrain = this.modules.update(deltaSeconds, this.ship.body)
     const extractorDrain = this.extractor.update(deltaSeconds, this.ship.body, this.field, controls.action)
     const tractorDrain = this.tractor.update(deltaSeconds, this.ship.body, this.field)
-    this.ship.update(deltaSeconds, controls, extractorDrain + tractorDrain)
+    this.ship.update(deltaSeconds, controls, extractorDrain + tractorDrain + moduleDrain + radiationDrain)
     this.field.update(deltaSeconds)
     this.wrapShip()
+
+    const collisions = resolveShipAsteroidCollisions(this.ship, this.field)
+    if (this.hazards.hullDamage > 0) {
+      this.showAlert(`METEOR HIT -${Math.round(this.hazards.hullDamage)}`)
+    }
+    if (collisions.length > 0) this.handleCollisions(collisions)
+    this.ship.position.set(this.ship.body.x, this.ship.body.y)
+
     this.drawBeams()
     this.updateStatus()
+  }
+
+  private handleCollisions(collisions: CollisionResult[]) {
+    let totalDamage = 0
+    let maxImpact = 0
+    const lostUnits: string[] = []
+    for (const hit of collisions) {
+      totalDamage += hit.damage
+      if (hit.impactSpeed > maxImpact) maxImpact = hit.impactSpeed
+      for (const unit of hit.destroyedUnits) lostUnits.push(unit.name)
+    }
+
+    if (lostUnits.length > 0) {
+      this.extractor.setUnits(this.ship.units)
+      this.tractor.setUnits(this.ship.units)
+      this.showAlert(`IMPACT ${Math.round(maxImpact)} · LOST ${lostUnits.join(', ')}`)
+    } else if (totalDamage > 0) {
+      this.showAlert(`HULL IMPACT -${Math.round(totalDamage)}`)
+    }
+  }
+
+  private showAlert(text: string, seconds = 2.2) {
+    this.alert.text = text
+    this.alertTimer = seconds
   }
 
   private wrapShip() {
@@ -175,12 +231,18 @@ export class SpaceScreen extends ScreenBase {
     const cargo = body.cargo
     const fuelState = body.hasFuel ? '' : '  NO FUEL'
     const cargoState = cargo.remaining <= 0 ? ' FULL' : ''
+    const hazardState = this.hazards.isShowerActive
+      ? '  METEOR SHOWER'
+      : this.hazards.inRadiation
+        ? '  RADIATION'
+        : ''
     const activity = this.extractor.active ? '  MINING' : this.tractor.active ? '  TRACTOR' : ''
     this.status.text = [
       `SPD ${Math.round(body.speed)}`,
+      `HULL ${Math.round(body.hull)}/${body.stats.hull}`,
       `FUEL ${body.fuel.toFixed(0)}/${body.stats.fuel}`,
       `ENERGY ${body.energy.toFixed(0)}/${body.stats.energy}`,
       `CARGO ${cargo.used}/${cargo.capacity}`,
-    ].join('   ') + fuelState + cargoState + activity
+    ].join('   ') + fuelState + cargoState + hazardState + activity
   }
 }

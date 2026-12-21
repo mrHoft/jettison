@@ -11,14 +11,21 @@ const MAX_CHUNK_SPEED = 260
  * range into the cargo bay. Active beams drain energy until the chunk is in.
  */
 export class TractorSystem {
-  private readonly units: Unit[]
-  public readonly range: number
+  private units: Unit[] = []
+  public range = 0
   public target: LooseMineral | null = null
   public active = false
 
   constructor(units: Unit[]) {
+    this.setUnits(units)
+  }
+
+  /** Rebuilds the active tractor list after the fitted loadout changes. */
+  public setUnits(units: Unit[]) {
     this.units = units.filter(unit => unit.type === 'tractor')
     this.range = this.units.reduce((max, unit) => Math.max(max, unit.range ?? 0), 0)
+    this.target = null
+    this.active = false
   }
 
   /** Simulates one step and returns the energy drain (per second) of active units. */

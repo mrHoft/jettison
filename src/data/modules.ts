@@ -7,7 +7,7 @@ export const MODULES: Record<string, Module> = {
     type: 'auto-repair',
     description: 'Slowly restores hull while powered.',
     energy: 3,
-    value: 1.5,
+    value: 0.15,
     price: 3000,
   },
   auto_repair2: {
