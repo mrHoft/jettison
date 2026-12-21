@@ -4,8 +4,8 @@
 - Define core data structures (`Ship`, `Unit`, `Module`, `Mineral`, `Sector`).
 - Set up State for game states (Menu, Hangar, Space, Docking).
 
-## Task 2: Core Flight & Physics
-+ Create Ship Scheme system (anchor points for Engines, Units, Modules).
+## Task 2: Core Flight & Physics (done)
+- Create Ship Scheme system (anchor points for Engines, Units, Modules).
 - Create 12 ship variants and engine animations (thrust, turn tilt, brake).
 - Implement 2D top-down physics (inertia, thrust, braking, turning).
 - Implement fuel/energy depletion logic and associated speed/turn penalties.

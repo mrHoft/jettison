@@ -21,12 +21,14 @@ export abstract class ScreenBase implements Screen {
     }
     root.addChild(this.layer)
     this.mounted = true
+    this.onMount()
   }
 
   public unmount() {
     if (!this.mounted) return
     this.layer.removeFromParent()
     this.mounted = false
+    this.onUnmount()
   }
 
   public layout(width: number, height: number) {
@@ -39,5 +41,7 @@ export abstract class ScreenBase implements Screen {
 
   protected abstract build(layer: Container): void
   protected abstract onLayout(width: number, height: number): void
+  protected onMount() {}
+  protected onUnmount() {}
   protected onUpdate(_deltaMS: number) {}
 }

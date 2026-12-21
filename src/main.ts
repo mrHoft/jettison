@@ -3,6 +3,7 @@ import './global.css'
 import { Application } from 'pixi.js'
 
 import { Renderer } from './renderer'
+import { input } from './input/input'
 import { loader } from './loader/loader'
 import { DockingScreen } from './screen/docking'
 import { HangarScreen } from './screen/hangar'
@@ -35,6 +36,7 @@ const boot = async () => {
     })
     app.canvas.classList.add('game-canvas')
     root.prepend(app.canvas)
+    input.attach(app.canvas)
 
     let error: Error | null = null
 
