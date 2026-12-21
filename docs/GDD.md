@@ -1,7 +1,7 @@
 # "Jettison" - Game Design Document
 **Genre:** Rogue-like Space Miner / Arcade Flight
 **Inspiration:** Space Rangers, Asteroids, FTL
-**Art Style:** Clean 2D vector art (top-down space), Isometric (hangar UI)
+**Art Style:** Clean 2D art top-down
 
 ## 1. Overview & Core Loop
 Pilot a customizable space jet to mine asteroids, manage resources, and survive hazards.
@@ -59,8 +59,8 @@ Hull capacity, Cargo size, Unit/Module slot counts. Upgraded via hangar credits.
 
 ## 6. Visuals & Effects
 ### Space Jet (Top-Down)
-- 6 ship variants (defined in `ship.scheme.ts`).
-- **Engines:** Main (wide), Turn (narrow, rotated -45°/-315°).
+- 12 ship variants (defined in `ship.scheme.ts`).
+- **Engines:** Main (wide or two narrow), Turn (two thin, rotated -45° and -315°).
 - **Animations:** Thrust (main), Turning (side + `scale.x` tilt effect), Braking (both side).
 - **Damage:** "Damage" filter/mask applied to ship sprite.
 
@@ -78,7 +78,7 @@ Hull capacity, Cargo size, Unit/Module slot counts. Upgraded via hangar credits.
 - **Top-Right:** Auto-pilot to nearest station button.
 - **Bottom-Right column:** Extractor readiness (icon + progress),
 
-### Hangar UI (Isometric View)
+### Hangar UI
 - **Center:** Isometric ship on parking pad.
 - **Left Column:** Menu buttons (Cargo, Ships, Units, Modules, Upgrades, Refuel, Repair).
 - **Top-Right:** Credits display.
@@ -86,7 +86,7 @@ Hull capacity, Cargo size, Unit/Module slot counts. Upgraded via hangar credits.
 
 ### Menus
 - **Cargo:** List of minerals/items. Click to sell. "Sell All" button.
-- **Ships:** List of 6 ships (thumbnail, slots, cost).
+- **Ships:** List of 12 ships (thumbnail, slots, cost).
 - **Units/Modules:**
   - *Left:* Ship scheme with installed items (click to uninstall to cargo). Stored items at bottom (click to sell).
   - *Right:* Shop list (thumbnail, energy cost, range, power, price).

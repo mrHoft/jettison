@@ -1,0 +1,34 @@
+import type { SpritesheetData } from 'pixi.js'
+
+export const spriteSheet: Record<string, SpritesheetData> = {
+  ships_set: {
+    frames: {
+      'ship01': { frame: { x: 0, y: 0, w: 200, h: 200 } },
+      'ship02': { frame: { x: 200, y: 0, w: 200, h: 200 } },
+      'ship03': { frame: { x: 400, y: 0, w: 200, h: 200 } },
+      'ship04': { frame: { x: 600, y: 0, w: 200, h: 200 } },
+      'ship05': { frame: { x: 0, y: 200, w: 200, h: 200 } },
+      'ship06': { frame: { x: 200, y: 200, w: 200, h: 200 } },
+      'ship07': { frame: { x: 400, y: 200, w: 200, h: 200 } },
+      'ship08': { frame: { x: 600, y: 200, w: 200, h: 200 } },
+      'ship09': { frame: { x: 0, y: 400, w: 200, h: 200 } },
+      'ship10': { frame: { x: 200, y: 400, w: 200, h: 200 } },
+      'ship11': { frame: { x: 400, y: 400, w: 200, h: 200 } },
+      'ship12': { frame: { x: 600, y: 400, w: 200, h: 200 } },
+    },
+    meta: { scale: 1 }
+  },
+  jet_stream_set: {
+    frames: {
+      'jet_stream01': { frame: { x: 0, y: 0, w: 40, h: 80 } },
+      'jet_stream02': { frame: { x: 40, y: 0, w: 40, h: 80 } },
+      'jet_stream03': { frame: { x: 80, y: 0, w: 40, h: 80 } },
+      'jet_stream04': { frame: { x: 120, y: 0, w: 40, h: 80 } },
+      'jet_stream05': { frame: { x: 160, y: 0, w: 40, h: 80 } },
+      'jet_stream06': { frame: { x: 200, y: 0, w: 40, h: 80 } },
+      'jet_stream07': { frame: { x: 240, y: 0, w: 40, h: 80 } },
+      'jet_stream08': { frame: { x: 280, y: 0, w: 40, h: 80 } },
+    },
+    meta: { scale: 1 }
+  },
+}

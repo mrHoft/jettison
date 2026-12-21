@@ -4,13 +4,18 @@
 - Pick next available phase, implement, mark as "done" (by changing this document) and ask for review, testing.
 - Use Graphics.rect for missed textures.
 - Do not install new libraries: implement own solutions for light utils or ask for required modules.
+- Tasks can be moved between phases (by changing this document).
+- Use LogService for console logs (greeting, loading, initialization, etc.)
 
 ## Phase 1: Architecture & Setup
 *   Initialize project, version control. (done)
+*   Make loading screen with progress for Loader, Renderer.
 *   Define core data structures (`Ship`, `Unit`, `Module`, `Mineral`, `Sector`).
 *   Set up State for game states (Menu, Hangar, Space, Docking).
 
 ## Phase 2: Core Flight & Physics
+*   Create Ship Scheme system (anchor points for Engines, Units, Modules). (done)
+*   Create 12 ship variants and engine animations (thrust, turn tilt, brake).
 *   Implement 2D top-down physics (inertia, thrust, braking, turning).
 *   Implement fuel/energy depletion logic and associated speed/turn penalties.
 *   Integrate input handling (Keyboard + Pointer drag).
@@ -33,7 +38,6 @@
 *   Implement Auto-pilot logic to nearest station.
 
 ## Phase 6: Ship Customization & Economy
-*   Create Ship Scheme system (anchor points for Engines, Units, Modules).
 *   Implement Unit/Module equipping, energy routing, and stat calculations.
 *   Build upgrade system (8-step progress bars for base stats).
 *   Implement economy (buy/sell, credits, fuel costs).
@@ -44,10 +48,10 @@
 *   Menus: Cargo (sell), Ships (buy/switch), Units/Modules (equip/sell), Upgrades (buy).
 
 ## Phase 8: Visuals, VFX & Audio
-*   Create 6 ship variants and engine animations (thrust, turn tilt, brake).
 *   Implement VFX: Lidar circles, Extractor rays (`░▓█▓░` texture), Tractor dotted lines, damage masks.
 *   Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).
-*   Add SFX (UI clicks, collisions, thrusters, extractors).
+*   Add SFX (collisions, thrusters, extractors).
+*   Use ToneService for UI sounds.
 
 ## Phase 9: Meta-Progression & Polish
 *   Implement death penalty (lose ship/unbanked cargo).
