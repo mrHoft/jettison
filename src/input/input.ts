@@ -8,8 +8,15 @@ export interface ControlState {
   action: boolean
 }
 
-const DRAG_DEADZONE = 10
-const DRAG_RANGE = 110
+/** Minimum pointer distance from the ship before its direction is used. */
+const POINTER_DEADZONE = 10
+/** Turn-ignore cone angles: ahead is a half-angle, behind is a full opening angle. */
+const TURN_IGNORE: Record<'ahead' | 'behind', number> = {
+  ahead: Math.PI * 0.05,
+  behind: Math.PI * 0.5,
+}
+/** Thrust/brake engages when the pointer is farther than this many ship sizes. */
+const THRUST_DISTANCE = 0.5
 
 const THRUST_KEYS = new Set(['KeyW', 'ArrowUp'])
 const BRAKE_KEYS = new Set(['KeyS', 'ArrowDown'])
@@ -18,20 +25,20 @@ const RIGHT_KEYS = new Set(['KeyD', 'ArrowRight'])
 const ACTION_KEYS = new Set(['Space'])
 const PREVENT_KEYS = new Set([...THRUST_KEYS, ...BRAKE_KEYS, ...LEFT_KEYS, ...RIGHT_KEYS, ...ACTION_KEYS])
 
-/** Keyboard + pointer-drag input. Only reads when enabled by the active screen. */
+/** Keyboard + held-pointer input. Only reads when enabled by the active screen. */
 class InputService {
   private readonly keys = new Set<string>()
   private enabled = false
   private attached = false
+  private canvas: HTMLCanvasElement | null = null
   private pointerId: number | null = null
-  private startX = 0
-  private startY = 0
-  private currentX = 0
-  private currentY = 0
+  private pointerX = 0
+  private pointerY = 0
 
   public attach(canvas: HTMLCanvasElement) {
     if (this.attached) return
     this.attached = true
+    this.canvas = canvas
 
     window.addEventListener('keydown', this.onKeyDown)
     window.addEventListener('keyup', this.onKeyUp)
@@ -53,7 +60,12 @@ class InputService {
     this.pointerId = null
   }
 
-  public read(): ControlState {
+  /**
+   * Reads controls. A held pointer sets a direction relative to the ship's
+   * screen position: pointing ahead engages thrust, pointing behind engages
+   * brake, and pointing to either side turns the ship toward it.
+   */
+  public read(shipAngle = 0, shipX = 0, shipY = 0, shipSize = 100): ControlState {
     if (!this.enabled) return { thrust: 0, brake: 0, turn: 0, action: false }
 
     let thrust = 0
@@ -70,18 +82,29 @@ class InputService {
     }
 
     if (this.pointerId !== null) {
-      const dx = this.currentX - this.startX
-      const dy = this.currentY - this.startY
+      const dx = this.pointerX - shipX
+      const dy = this.pointerY - shipY
       const distance = Math.hypot(dx, dy)
 
-      if (distance > DRAG_DEADZONE) {
-        const strength = clamp((distance - DRAG_DEADZONE) / DRAG_RANGE, 0, 1)
-        if (Math.abs(dx) > Math.abs(dy)) {
-          turn = clamp(turn + Math.sign(dx) * strength, -1, 1)
-        } else if (dy < 0) {
-          thrust = Math.max(thrust, strength)
-        } else {
-          brake = Math.max(brake, strength)
+      if (distance > POINTER_DEADZONE) {
+        const cos = Math.cos(shipAngle)
+        const sin = Math.sin(shipAngle)
+        // Project the pointer direction onto the ship's nose and right-side axes.
+        const forward = dx * sin - dy * cos
+        const side = dx * cos + dy * sin
+        const delta = Math.atan2(side, forward)
+        const absDelta = Math.abs(delta)
+        const ahead = absDelta <= TURN_IGNORE.ahead
+        const behind = absDelta >= Math.PI - TURN_IGNORE.behind * 0.5
+
+        if (!ahead && !behind) {
+          turn = clamp(turn + (delta > 0 ? 1 : -1), -1, 1)
+        } else if (distance > shipSize * THRUST_DISTANCE) {
+          if (ahead) {
+            thrust = 1
+          } else {
+            brake = 1
+          }
         }
       }
       action = true
@@ -104,21 +127,25 @@ class InputService {
   private onPointerDown = (event: PointerEvent) => {
     if (!this.enabled || this.pointerId !== null) return
     this.pointerId = event.pointerId
-    this.startX = event.clientX
-    this.startY = event.clientY
-    this.currentX = event.clientX
-    this.currentY = event.clientY
+    this.updatePointer(event)
   }
 
   private onPointerMove = (event: PointerEvent) => {
     if (event.pointerId !== this.pointerId) return
-    this.currentX = event.clientX
-    this.currentY = event.clientY
+    this.updatePointer(event)
   }
 
   private onPointerUp = (event: PointerEvent) => {
     if (event.pointerId !== this.pointerId) return
     this.pointerId = null
+  }
+
+  private updatePointer(event: PointerEvent) {
+    const canvas = this.canvas
+    if (!canvas) return
+    const rect = canvas.getBoundingClientRect()
+    this.pointerX = event.clientX - rect.left
+    this.pointerY = event.clientY - rect.top
   }
 }
 

@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js'
 
 import { SECTOR_KINDS } from '../data/sectors'
+import { SHIP_FRAME_SIZE } from '../data/ship.scheme'
 import { DEFAULT_SHIP_ID } from '../data/ships'
 import type { StarSystem } from '../data/types'
 import { AsteroidField } from '../game/asteroidField'
@@ -72,7 +73,7 @@ export class SpaceScreen extends ScreenBase {
     weight: 'bold',
     anchor: 0.5,
   })
-  private readonly hint = createLabel('W/↑ thrust · S/↓ brake · A/D or ←/→ turn · Space/pointer mine · drag to steer', {
+  private readonly hint = createLabel('W/↑ thrust · S/↓ brake · A/D or ←/→ turn · Space/pointer mine · hold pointer to steer', {
     size: 11,
     color: 0x90a0bb,
     alpha: 0.55,
@@ -204,7 +205,12 @@ export class SpaceScreen extends ScreenBase {
       if (this.alertTimer <= 0) this.alert.text = ''
     }
 
-    const controls = input.read()
+    const controls = input.read(
+      this.ship.body.angle,
+      this.viewWidth * 0.5,
+      this.viewHeight * 0.5,
+      SHIP_FRAME_SIZE * this.ship.scale.x,
+    )
     const manualInput = controls.thrust > 0 || controls.brake > 0 || controls.turn !== 0
     let thrust = controls.thrust
     let brake = controls.brake

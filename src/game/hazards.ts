@@ -56,8 +56,8 @@ export class HazardSystem extends Container {
   private readonly kinds: Set<HazardKind>
   private readonly rng: Random
   private readonly meteors: MeteorStreak[] = []
-  private width = 0
-  private height = 0
+  private viewWidth = 0
+  private viewHeight = 0
   private time = 0
 
   private radX = 0
@@ -103,8 +103,8 @@ export class HazardSystem extends Container {
 
   /** Stores viewport dimensions used by the hazard wave and meteor streaks. */
   public layout(width: number, height: number) {
-    this.width = width
-    this.height = height
+    this.viewWidth = width
+    this.viewHeight = height
     if (width > 0 && height > 0) this.radY = height * 0.5
   }
 
@@ -129,14 +129,14 @@ export class HazardSystem extends Container {
   }
 
   private updateRadiation(dt: number) {
-    if (this.width <= 0 || this.height <= 0) return
+    if (this.viewWidth <= 0 || this.viewHeight <= 0) return
 
     if (!this.radiationActive) {
       this.nextRadiation -= dt
       if (this.nextRadiation > 0) return
       this.radiationActive = true
       this.radiationLeft = this.rng.range(RADIATION_DURATION[0], RADIATION_DURATION[1])
-      this.radX = this.rng.range(0, this.width)
+      this.radX = this.rng.range(0, this.viewWidth)
       const speed = this.rng.range(RADIATION_SPEED_RANGE[0], RADIATION_SPEED_RANGE[1])
       this.radVx = this.rng.next() < 0.5 ? -speed : speed
     }
@@ -146,10 +146,10 @@ export class HazardSystem extends Container {
     this.wrapRadiation()
 
     // The ship stays centered on screen, so hazards test the viewport center.
-    const halfLength = this.width * RADIATION_LENGTH_FACTOR * 0.5
-    const halfThickness = this.height * RADIATION_THICKNESS_FACTOR * 0.5
-    const dx = this.width * 0.5 - this.radX
-    const dy = this.height * 0.5 - this.radY
+    const halfLength = this.viewWidth * RADIATION_LENGTH_FACTOR * 0.5
+    const halfThickness = this.viewHeight * RADIATION_THICKNESS_FACTOR * 0.5
+    const dx = this.viewWidth * 0.5 - this.radX
+    const dy = this.viewHeight * 0.5 - this.radY
     const cos = Math.cos(RADIATION_ROTATION)
     const sin = Math.sin(RADIATION_ROTATION)
     const localX = dx * cos + dy * sin
@@ -195,15 +195,15 @@ export class HazardSystem extends Container {
   }
 
   private spawnMeteor() {
-    if (this.width <= 0 || this.height <= 0) return
+    if (this.viewWidth <= 0 || this.viewHeight <= 0) return
     const speed = this.rng.range(500, 860)
     const angle = this.rng.range(0.55, 0.95)
     const vx = -Math.cos(angle) * speed
     const vy = Math.sin(angle) * speed
     const length = this.rng.range(18, 46)
     const fromRight = this.rng.next() < 0.45
-    const x = fromRight ? this.width + 40 : this.rng.range(0, this.width)
-    const y = fromRight ? this.rng.range(-this.height * 0.1, this.height) : -40
+    const x = fromRight ? this.viewWidth + 40 : this.rng.range(0, this.viewWidth)
+    const y = fromRight ? this.rng.range(-this.viewHeight * 0.1, this.viewHeight) : -40
     this.meteors.push({
       x,
       y,
@@ -221,18 +221,18 @@ export class HazardSystem extends Container {
       meteor.x += meteor.vx * dt
       meteor.y += meteor.vy * dt
       meteor.life -= dt
-      if (meteor.life <= 0 || meteor.x < -120 || meteor.y > this.height + 120) {
+      if (meteor.life <= 0 || meteor.x < -120 || meteor.y > this.viewHeight + 120) {
         this.meteors.splice(i, 1)
       }
     }
   }
 
   private wrapRadiation() {
-    if (this.width <= 0 || this.height <= 0) return
-    const margin = this.height * RADIATION_THICKNESS_FACTOR * 0.5
-    const span = this.width + margin * 2
+    if (this.viewWidth <= 0 || this.viewHeight <= 0) return
+    const margin = this.viewHeight * RADIATION_THICKNESS_FACTOR * 0.5
+    const span = this.viewWidth + margin * 2
     if (this.radX < -margin) this.radX += span
-    else if (this.radX > this.width + margin) this.radX -= span
+    else if (this.radX > this.viewWidth + margin) this.radX -= span
   }
 
   private draw() {
@@ -242,10 +242,10 @@ export class HazardSystem extends Container {
     const radiation = this.radiation
     radiation.clear()
     radiation.visible = false
-    if (this.kinds.has('radiation') && this.radiationActive && this.width > 0 && this.height > 0) {
+    if (this.kinds.has('radiation') && this.radiationActive && this.viewWidth > 0 && this.viewHeight > 0) {
       const pulse = 0.5 + 0.5 * Math.sin(this.time * 3)
-      const length = this.width * RADIATION_LENGTH_FACTOR
-      const thickness = this.height * RADIATION_THICKNESS_FACTOR
+      const length = this.viewWidth * RADIATION_LENGTH_FACTOR
+      const thickness = this.viewHeight * RADIATION_THICKNESS_FACTOR
       radiation.visible = true
       radiation.position.set(this.radX, this.radY)
       radiation

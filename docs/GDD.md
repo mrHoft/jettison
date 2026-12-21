@@ -29,10 +29,15 @@ Pilot a customizable space jet to mine asteroids, manage resources, and survive 
 - **Repair:** Passive repair via "Auto-repair" modules, and via hangar services.
 
 ## 3. Controls
-- **Turn:** `A`/`D` or `Left`/`Right` keys, or Pointer drag left/right.
-- **Thrust:** `W` or `Up` keys, or Pointer drag up.
-- **Brake:** `S` or `Down` keys, or Pointer drag down.
+- **Turn:** `A`/`D` or `Left`/`Right` keys.
+- **Thrust:** `W` or `Up` keys.
+- **Brake:** `S` or `Down` keys.
 - **Action:** `Space` or Pointer down (targets nearest asteroid in Extractor range).
+- A held-down pointer sets the direction of movement:
+  - if direction is not match vector between ship and pointer position then ship turns.
+  - at the same time: if pointer is ahead of the ship (> ship size / 2) then thrust.
+  - if pointer is behind of the ship (> ship size / 2) then brake.
+  - add "turn-ignore" delta angle (ahead: Math.PI * 0.05, behind: Math.PI * 0.5) to prevent ship shaking while pointer is already +/- ahead/behind of the ship.
 
 ## 4. World & Locations
 - **Space (Top-Down 2D):** Procedurally generated star system with star in center, orbits with planets and 1-2 asteroid belts. Some planets can have up to 2 satellites. All objects slowly moves by its orbits. Ship movement actually moves star system: ship stays in center of the screen. Far stars at background are not moving.
