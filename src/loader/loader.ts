@@ -2,6 +2,7 @@ import { Assets, Spritesheet, Texture } from 'pixi.js'
 
 import type { ResolvedAsset } from './types'
 import { assetsTexture } from './texture'
+import { assetsIcons } from './icons'
 import { spriteSheet } from './spriteSheet'
 // import { assetsSounds } from './sounds'
 // import { assetsMusic } from './music'
@@ -13,7 +14,8 @@ const assets: ResolvedAsset[] = ([] as ResolvedAsset[]).concat(
     { alias: 'pointer.hand', src: '/pointer/hand.svg' },
     */
   ],
-  assetsTexture
+  assetsTexture,
+  assetsIcons
 )
 
 class Loader {

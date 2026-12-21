@@ -72,4 +72,51 @@ export const spriteSheet: Record<string, SpritesheetData> = {
     },
     meta: { scale: 1 }
   },
+  engine_set: {
+    frames: {
+      'engine01': { frame: { x: 0, y: 0, w: 200, h: 200 } },
+      'engine02': { frame: { x: 200, y: 0, w: 200, h: 200 } },
+      'engine03': { frame: { x: 400, y: 0, w: 200, h: 200 } },
+      'engine04': { frame: { x: 600, y: 0, w: 200, h: 200 } },
+      'engine05': { frame: { x: 0, y: 200, w: 200, h: 200 } },
+      'engine06': { frame: { x: 200, y: 200, w: 200, h: 200 } },
+      'engine07': { frame: { x: 400, y: 200, w: 200, h: 200 } },
+      'engine08': { frame: { x: 600, y: 200, w: 200, h: 200 } },
+    },
+    meta: { scale: 1 }
+  },
+  turn_engine_set: {
+    frames: {
+      'turn_engine01': { frame: { x: 0, y: 0, w: 200, h: 200 } },
+      'turn_engine02': { frame: { x: 200, y: 0, w: 200, h: 200 } },
+      'turn_engine03': { frame: { x: 400, y: 0, w: 200, h: 200 } },
+      'turn_engine04': { frame: { x: 600, y: 0, w: 200, h: 200 } },
+      'turn_engine05': { frame: { x: 800, y: 0, w: 200, h: 200 } },
+    },
+    meta: { scale: 1 }
+  },
+  extractor_set: {
+    frames: {
+      'extractor01': { frame: { x: 0, y: 0, w: 200, h: 100 } },
+      'extractor02': { frame: { x: 200, y: 0, w: 200, h: 100 } },
+      'extractor03': { frame: { x: 400, y: 0, w: 200, h: 100 } },
+      'extractor04': { frame: { x: 600, y: 0, w: 200, h: 100 } },
+      'extractor05': { frame: { x: 0, y: 100, w: 200, h: 100 } },
+      'extractor06': { frame: { x: 200, y: 100, w: 200, h: 100 } },
+      'extractor07': { frame: { x: 400, y: 100, w: 200, h: 100 } },
+      'extractor08': { frame: { x: 600, y: 100, w: 200, h: 100 } }
+    },
+    meta: { scale: 1 }
+  },
+  generator_set: {
+    frames: {
+      'turn_engine01': { frame: { x: 0, y: 0, w: 200, h: 200 } },
+      'turn_engine02': { frame: { x: 200, y: 0, w: 200, h: 200 } },
+      'turn_engine03': { frame: { x: 400, y: 0, w: 200, h: 200 } },
+      'turn_engine04': { frame: { x: 0, y: 200, w: 200, h: 200 } },
+      'turn_engine05': { frame: { x: 200, y: 200, w: 200, h: 200 } },
+      'turn_engine06': { frame: { x: 400, y: 200, w: 200, h: 200 } },
+    },
+    meta: { scale: 1 }
+  },
 }

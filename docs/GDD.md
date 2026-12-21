@@ -52,6 +52,7 @@ Ships have predefined anchor points for Engines, Units (Active), and Modules (Pa
 - **Extractors:** Mining lasers/drills.
 - **Tractor Beam:** Pulls cargo.
 - **Thrusters:** Main and side engines.
+- **Energy Generator:** Generates energy.
 - **Shield Generator:** Absorbs hull damage.
 
 ### Modules (Passive Systems - Require Energy)

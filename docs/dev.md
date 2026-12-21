@@ -30,23 +30,31 @@
 - Textures: planet01-12, satellite01-02, station01-08 (no station textures yet), star01-08 (no star textures yet).
 - Orbiting star system: `src/game/starSystem.ts` generates a central star (`star01-08`), 2-4 planets (`planet01-12`, 0-2 `satellite01-02` each), 1-2 asteroid belts and 1-2 orbital stations (`station01-08`) on orbits. `src/game/star.ts` renders the central star; `src/game/locations.ts` orbits planets/satellites/stations around the system center; `src/game/asteroidField.ts` places small (1/5 scale) asteroids in orbiting belts; `src/game/starfield.ts` renders dot-only background stars with slow parallax opposite the ship's flight. Space camera is centered on the ship (ship stays in screen center; the star system layer moves opposite its world position). Habitable planets are landable, stations dockable; both trigger proximity prompts and dock/land directly into the hangar. Auto-pilot flies to the nearest habitable planet or station.
 
-## Task 6: Ship Customization & Economy
-- Implement Unit/Module equipping, energy routing, and stat calculations.
-- Build upgrade system (8-step progress bars for base stats).
-- Implement economy (buy/sell, credits, fuel costs).
+## Task 6: Hangar menu & Economy
+- Hangar UI: Left menu column (cargo, ship, unit, module, upgrade, repair, fuel 64x64 icon buttons ).
+- Implement economy (credits) by adding icon.credit and player credits value at the top-right corner of hangar UI.
+- Implement reusable buy/sell interface.
+- Set up "minerals" prices.
+- Use "sell" interface to make "cargo" button active.
+- Set up "ship" stock.
+- Use "buy" interface to make "ship" button active.
 
-## Task 7: UI/UX Implementation
+## Task 7: Ship Customization
+- Implement Unit/Module equipping (use 'ship_scheme' texture), energy routing, and stat calculations.
+- Build upgrade system (8-step progress bars for base stats).
+
+## Task 8: UI/UX Implementation
 - Space HUD: Bottom arcs (Speed, Fuel, Hull, Energy), Cargo display, Auto-pilot button, Extractor readiness.
-- Hangar UI (Isometric): Ship display, Left menu column, Top-right credits, Bottom stats.
+- Hangar UI: Ship display, Left menu column, Top-right credits, Bottom stats.
 - Menus: Cargo (sell), Ships (buy/switch), Units/Modules (equip/sell), Upgrades (buy).
 
-## Task 8: Visuals, VFX & Audio
+## Task 9: Visuals, VFX & Audio
 - Implement VFX: Lidar circles, Extractor rays (`░▓█▓░` 'texture_ray'), Tractor dotted lines, damage masks.
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).
 - Add SFX (collisions, thrusters, extractors).
 - Use ToneService for UI sounds.
 
-## Task 9: Meta-Progression & Polish
+## Task 10: Meta-Progression & Polish
 - Implement death penalty (lose ship/unbanked cargo).
 - Add meta-progression (blueprints/rep for permanent unlocks).
 - Playtesting and balancing (fuel rates, mining yields, hazard damage).
