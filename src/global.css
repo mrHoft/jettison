@@ -1,0 +1,35 @@
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  color-scheme: light dark;
+  color: var(--color100);
+  background-color: var(--color10);
+
+  --color10: #242424;
+  --color20: #333333;
+  --color30: #4d4d4d;
+  --color40: #666666;
+  --color50: #808080;
+  --color60: #999999;
+  --color70: #b3b3b3;
+  --color80: #cccccc;
+  --color90: #e6e6e6;
+  --color100: #ffffff;
+
+  --color-blue10: #1a1c25;
+  --color-blue20: #2e354f;
+  --color-blue30: #4a5a7c;
+  --color-blue40: #677faa;
+  --color-blue50: #90a0bb;
+  --color-blue60: #a2c2e0;
+  --color-blue80: #d4e8ec;
+  --color-blue90: #cedbf0;
+
+  --color-orange70: #ce6a32;
+  --color-orange80: #ec9c5d;
+  --color-red: #e81123;
+}
