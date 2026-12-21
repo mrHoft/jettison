@@ -46,3 +46,5 @@ Browser 2D space-miner game ("Jettison") built with Vite, TypeScript, and PixiJS
 - Do not perform `npm run build` verification.
 - Do not perform visual verification with `npm run dev`.
 - Avoid using Math library and division operations. Prefer to bitwise operations.
+- Do not use "backward imports": use direct imports with path starting from "~/" instead.
+- Use Classes instead of modules with functions.

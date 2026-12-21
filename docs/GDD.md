@@ -35,9 +35,10 @@ Pilot a customizable space jet to mine asteroids, manage resources, and survive 
 - **Action:** `Space` or Pointer down (targets nearest asteroid in Extractor range).
 
 ## 4. World & Locations
-- **Space (Top-Down 2D):** Procedurally generated sectors. Asteroid belts (dense/loose), open space, far stars (background).
+- **Space (Top-Down 2D):** Procedurally generated star system with star in center, orbits with planets and 1-2 asteroid belts. Some planets can have up to 2 satellites. All objects slowly moves by its orbits. Ship movement actually moves star system: ship stays in center of the screen. Far stars at background are not moving.
 - **Habitable Planets:** Landable. Contain unique hangars, rare markets, or lore.
 - **Orbital Stations:** Dockable. Primary hubs for trading and upgrading.
+- **Lagrangian point Stations:** Dockable. Primary hubs for trading and upgrading.
 
 ## 5. Ship Customization
 Ships have predefined anchor points for Engines, Units (Active), and Modules (Passive).

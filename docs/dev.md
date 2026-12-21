@@ -23,13 +23,12 @@
 - Implement space anomalies (radiation/energy drain) and meteorite showers (random hull damage).
 - Add Auto-repair module logic.
 
-## Additional task: Pointer control fix
-- Make trust and brake trigger on Pointer drag in ship rotation angle direction.
-
-## Task 5: World & Navigation
-- Build procedural sector generator (dense/loose belts, open space, background stars).
-- Implement Orbital Stations and Habitable Planets (docking/landing triggers).
-- Implement Auto-pilot logic to nearest station.
+## Task 5: World & Navigation (done)
+- Build procedural orbiting star system generator (dense/loose belts, open space, background stars).
+- Implement Orbital Stations, Lagrangian point Stations and Habitable Planets (docking/landing triggers).
+- Implement Auto-pilot logic to nearest habitable planet/station.
+- Textures: planet01-12, satellite01-02, station01-08 (no station textures yet), star01-08 (no star textures yet).
+- Orbiting star system: `src/game/starSystem.ts` generates a central star (`star01-08`), 2-4 planets (`planet01-12`, 0-2 `satellite01-02` each), 1-2 asteroid belts and 1-2 orbital stations (`station01-08`) on orbits. `src/game/star.ts` renders the central star; `src/game/locations.ts` orbits planets/satellites/stations around the system center; `src/game/asteroidField.ts` places small (1/5 scale) asteroids in orbiting belts; `src/game/starfield.ts` renders dot-only background stars with slow parallax opposite the ship's flight. Space camera is centered on the ship (ship stays in screen center; the star system layer moves opposite its world position). Habitable planets are landable, stations dockable; both trigger proximity prompts and dock/land directly into the hangar. Auto-pilot flies to the nearest habitable planet or station.
 
 ## Task 6: Ship Customization & Economy
 - Implement Unit/Module equipping, energy routing, and stat calculations.
@@ -42,7 +41,7 @@
 - Menus: Cargo (sell), Ships (buy/switch), Units/Modules (equip/sell), Upgrades (buy).
 
 ## Task 8: Visuals, VFX & Audio
-- Implement VFX: Lidar circles, Extractor rays (`░▓█▓░` texture), Tractor dotted lines, damage masks.
+- Implement VFX: Lidar circles, Extractor rays (`░▓█▓░` 'texture_ray'), Tractor dotted lines, damage masks.
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).
 - Add SFX (collisions, thrusters, extractors).
 - Use ToneService for UI sounds.

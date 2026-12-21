@@ -22,6 +22,10 @@ export class Asteroid extends Container {
   public vx = 0
   public vy = 0
   public spin = 0
+  /** Orbital motion around the system star; zero radius means free drift. */
+  public orbitRadius = 0
+  public orbitAngle = 0
+  public orbitSpeed = 0
   private progress = 0
 
   constructor(mineral: Mineral, amount: number, radius: number, rng: Random) {
@@ -44,8 +48,18 @@ export class Asteroid extends Container {
   }
 
   public update(deltaSeconds: number) {
-    this.x += this.vx * deltaSeconds
-    this.y += this.vy * deltaSeconds
+    if (this.orbitRadius > 0) {
+      this.orbitAngle += this.orbitSpeed * deltaSeconds
+      const cos = Math.cos(this.orbitAngle)
+      const sin = Math.sin(this.orbitAngle)
+      this.x = cos * this.orbitRadius
+      this.y = sin * this.orbitRadius
+      this.vx = -sin * this.orbitRadius * this.orbitSpeed
+      this.vy = cos * this.orbitRadius * this.orbitSpeed
+    } else {
+      this.x += this.vx * deltaSeconds
+      this.y += this.vy * deltaSeconds
+    }
     this.rotation += this.spin * deltaSeconds
   }
 

@@ -48,4 +48,28 @@ export const spriteSheet: Record<string, SpritesheetData> = {
     },
     meta: { scale: 1 }
   },
+  planet_set: {
+    frames: {
+      'planet01': { frame: { x: 0, y: 0, w: 400, h: 400 } },
+      'planet02': { frame: { x: 400, y: 0, w: 400, h: 400 } },
+      'planet03': { frame: { x: 800, y: 0, w: 400, h: 400 } },
+      'planet04': { frame: { x: 1200, y: 0, w: 400, h: 400 } },
+      'planet05': { frame: { x: 0, y: 400, w: 400, h: 400 } },
+      'planet06': { frame: { x: 400, y: 400, w: 400, h: 400 } },
+      'planet07': { frame: { x: 800, y: 400, w: 400, h: 400 } },
+      'planet08': { frame: { x: 1200, y: 400, w: 400, h: 400 } },
+      'planet09': { frame: { x: 0, y: 800, w: 400, h: 400 } },
+      'planet10': { frame: { x: 400, y: 800, w: 400, h: 400 } },
+      'planet11': { frame: { x: 800, y: 800, w: 400, h: 400 } },
+      'planet12': { frame: { x: 1200, y: 800, w: 400, h: 400 } },
+    },
+    meta: { scale: 1 }
+  },
+  satellite_set: {
+    frames: {
+      'satellite01': { frame: { x: 0, y: 0, w: 200, h: 200 } },
+      'satellite02': { frame: { x: 200, y: 0, w: 200, h: 200 } },
+    },
+    meta: { scale: 1 }
+  },
 }

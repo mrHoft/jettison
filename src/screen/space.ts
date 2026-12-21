@@ -1,31 +1,46 @@
-import { Graphics, type Container } from 'pixi.js'
+import { Container, Graphics } from 'pixi.js'
 
+import { SECTOR_KINDS } from '../data/sectors'
 import { DEFAULT_SHIP_ID } from '../data/ships'
+import type { StarSystem } from '../data/types'
 import { AsteroidField } from '../game/asteroidField'
+import { Autopilot } from '../game/autopilot'
 import { resolveShipAsteroidCollisions, type CollisionResult } from '../game/collision'
 import { ExtractorSystem } from '../game/extractor'
 import { HazardSystem } from '../game/hazards'
+import { LocationSystem, type SpaceLocation } from '../game/locations'
 import { ModuleSystem } from '../game/modules'
 import { PlayerShip } from '../game/player'
+import { DeepStarfield } from '../game/starfield'
+import { SystemStar } from '../game/star'
+import { generateStarSystem } from '../game/starSystem'
 import { TractorSystem } from '../game/tractor'
+import { world } from '../game/world'
 import { input } from '../input/input'
 import { gameState } from '../state/state'
 import { clamp } from '../utils/math'
 import { ScreenBase } from './base'
-import { Button, createLabel, Starfield } from './ui'
+import { Button, createLabel } from './ui'
 
 const MARGIN = 44
 
 export class SpaceScreen extends ScreenBase {
   protected readonly name = 'space'
-  private readonly stars = new Starfield()
+  private readonly stars = new DeepStarfield()
+  private readonly systemLayer = new Container()
+  private readonly starLayer = new Container()
+  private readonly locations = new LocationSystem()
   private readonly field = new AsteroidField()
   private readonly hazards = new HazardSystem()
+  private readonly autopilot = new Autopilot()
   private readonly beams = new Graphics()
   private readonly ship: PlayerShip
   private readonly extractor: ExtractorSystem
   private readonly tractor: TractorSystem
   private readonly modules: ModuleSystem
+  private system: StarSystem | null = null
+  private star: SystemStar | null = null
+  private nearLocation: SpaceLocation | null = null
   private readonly header = createLabel('Open Space', {
     size: 11,
     color: 0xec9c5d,
@@ -49,11 +64,26 @@ export class SpaceScreen extends ScreenBase {
     alpha: 0.95,
     letterSpacing: 1,
   })
+  private readonly prompt = createLabel('', {
+    size: 12,
+    color: 0xffc26b,
+    alpha: 0.95,
+    letterSpacing: 2,
+    weight: 'bold',
+    anchor: 0.5,
+  })
   private readonly hint = createLabel('W/↑ thrust · S/↓ brake · A/D or ←/→ turn · Space/pointer mine · drag to steer', {
     size: 11,
     color: 0x90a0bb,
     alpha: 0.55,
     letterSpacing: 1,
+  })
+  private readonly autopilotButton = new Button({
+    label: 'Auto-pilot',
+    width: 180,
+    height: 42,
+    fontSize: 11,
+    onClick: () => this.toggleAutopilot(),
   })
   private readonly dockButton = new Button({
     label: 'Dock',
@@ -61,7 +91,7 @@ export class SpaceScreen extends ScreenBase {
     width: 200,
     height: 50,
     fontSize: 14,
-    onClick: () => gameState.set('docking'),
+    onClick: () => this.dockNearest(),
   })
   private readonly menuButton = new Button({
     label: 'Menu',
@@ -69,7 +99,6 @@ export class SpaceScreen extends ScreenBase {
     height: 50,
     onClick: () => gameState.set('menu'),
   })
-  private positioned = false
   private viewWidth = 0
   private viewHeight = 0
   private alertTimer = 0
@@ -80,20 +109,24 @@ export class SpaceScreen extends ScreenBase {
     this.extractor = new ExtractorSystem(this.ship.units)
     this.tractor = new TractorSystem(this.ship.units)
     this.modules = new ModuleSystem(this.ship.modules)
+    this.dockButton.setEnabled(false)
+    this.autopilotButton.setEnabled(false)
+    this.systemLayer.label = 'star-system'
   }
 
   protected build(layer: Container) {
+    this.systemLayer.addChild(this.starLayer, this.locations, this.field, this.ship, this.beams)
     layer.addChild(
       this.stars,
-      this.field,
-      this.ship,
+      this.systemLayer,
       this.hazards,
-      this.beams,
       this.header,
       this.subtitle,
       this.status,
       this.alert,
+      this.prompt,
       this.hint,
+      this.autopilotButton,
       this.dockButton,
       this.menuButton,
     )
@@ -105,34 +138,63 @@ export class SpaceScreen extends ScreenBase {
 
   protected onUnmount() {
     input.setEnabled(false)
+    this.autopilot.cancel()
   }
 
   protected onLayout(width: number, height: number) {
     this.viewWidth = width
     this.viewHeight = height
-    this.stars.layout(width, height)
-    this.hazards.layout(width, height)
 
     const displayScale = clamp(Math.min(width, height) / 1800, 0.25, 0.55)
     this.ship.scale.set(displayScale)
 
-    if (!this.positioned) {
-      this.positioned = true
-      this.ship.body.x = width / 2
-      this.ship.body.y = height * 0.52
-      this.ship.position.set(this.ship.body.x, this.ship.body.y)
+    if (!this.system && width > 0 && height > 0) {
+      this.initSystem()
     }
-    this.field.layout(width, height, { x: this.ship.body.x, y: this.ship.body.y, radius: 140 })
+
+    this.stars.layout(width, height, this.system?.seed)
+    this.hazards.layout(width, height)
+    this.updateCamera()
 
     const dockGap = 12
     const buttonsY = height - MARGIN - 25
     this.menuButton.position.set(width - MARGIN - 80, buttonsY)
     this.dockButton.position.set(width - MARGIN - 80 - dockGap - 100, buttonsY)
+    this.autopilotButton.position.set(width - MARGIN - 90, MARGIN + 4)
     this.header.position.set(MARGIN, 36)
     this.subtitle.position.set(MARGIN, 58)
     this.status.position.set(MARGIN, 82)
     this.alert.position.set(MARGIN, 104)
+    this.prompt.position.set(width / 2, height - MARGIN - 82)
     this.hint.position.set(MARGIN, height - 30)
+  }
+
+  private initSystem() {
+    const system = generateStarSystem()
+    this.system = system
+    world.system = system
+    this.hazards.setKinds(system.hazards)
+    this.header.text = system.name
+    this.subtitle.text = `${SECTOR_KINDS[system.kind].label} · ${system.planets.length} planets · ${system.asteroidCount} asteroids`
+
+    this.star = new SystemStar(system.starFrame, system.starRadius, system.starColor)
+    this.starLayer.addChild(this.star)
+    this.locations.populate(system)
+    this.field.populate(system)
+
+    // Start just outside the nearest station's docking ring.
+    const station = this.locations.nearestStation(0, 0)
+    if (station) {
+      const length = Math.hypot(station.x, station.y) || 1
+      const startRadius = length + 170
+      this.ship.body.x = (station.x / length) * startRadius
+      this.ship.body.y = (station.y / length) * startRadius
+    } else {
+      this.ship.body.x = 0
+      this.ship.body.y = system.starRadius + 420
+    }
+    this.ship.position.set(this.ship.body.x, this.ship.body.y)
+    this.updateCamera()
   }
 
   protected onUpdate(deltaMS: number) {
@@ -143,13 +205,44 @@ export class SpaceScreen extends ScreenBase {
     }
 
     const controls = input.read()
+    const manualInput = controls.thrust > 0 || controls.brake > 0 || controls.turn !== 0
+    let thrust = controls.thrust
+    let brake = controls.brake
+    let turn = controls.turn
+
+    if (this.autopilot.active) {
+      if (manualInput) {
+        this.autopilot.cancel()
+      } else {
+        const auto = this.autopilot.update(this.ship.body)
+        thrust = auto.thrust
+        brake = auto.brake
+        turn = auto.turn
+        if (this.autopilot.arrived && this.autopilot.target) {
+          this.dockAt(this.autopilot.target)
+          return
+        }
+      }
+    }
+
+    const near = this.locations.locationInRange(this.ship.body.x, this.ship.body.y)
+    if (near && controls.action) {
+      this.dockAt(near)
+      return
+    }
+
     const radiationDrain = this.hazards.update(deltaSeconds, this.ship)
     const moduleDrain = this.modules.update(deltaSeconds, this.ship.body)
-    const extractorDrain = this.extractor.update(deltaSeconds, this.ship.body, this.field, controls.action)
+    const extractorDrain = this.extractor.update(deltaSeconds, this.ship.body, this.field, controls.action && !near)
     const tractorDrain = this.tractor.update(deltaSeconds, this.ship.body, this.field)
-    this.ship.update(deltaSeconds, controls, extractorDrain + tractorDrain + moduleDrain + radiationDrain)
+    this.ship.update(
+      deltaSeconds,
+      { thrust, brake, turn, action: controls.action },
+      extractorDrain + tractorDrain + moduleDrain + radiationDrain,
+    )
     this.field.update(deltaSeconds)
-    this.wrapShip()
+    this.locations.update(deltaSeconds, this.ship.body.x, this.ship.body.y)
+    this.star?.update(deltaSeconds)
 
     const collisions = resolveShipAsteroidCollisions(this.ship, this.field)
     if (this.hazards.hullDamage > 0) {
@@ -158,8 +251,62 @@ export class SpaceScreen extends ScreenBase {
     if (collisions.length > 0) this.handleCollisions(collisions)
     this.ship.position.set(this.ship.body.x, this.ship.body.y)
 
+    this.nearLocation = this.locations.locationInRange(this.ship.body.x, this.ship.body.y)
+    this.updateCamera()
+    this.updatePrompts()
     this.drawBeams()
     this.updateStatus()
+  }
+
+  /** Keeps the ship centered by moving the whole star system opposite its world position. */
+  private updateCamera() {
+    this.systemLayer.position.set(
+      this.viewWidth * 0.5 - this.ship.body.x,
+      this.viewHeight * 0.5 - this.ship.body.y,
+    )
+    this.stars.parallax(this.ship.body.x, this.ship.body.y)
+  }
+
+  private toggleAutopilot() {
+    if (this.autopilot.active) {
+      this.autopilot.cancel()
+      return
+    }
+    const destination = this.locations.nearestInteractive(this.ship.body.x, this.ship.body.y)
+    if (destination) this.autopilot.engage(destination)
+  }
+
+  private dockNearest() {
+    const near = this.locations.locationInRange(this.ship.body.x, this.ship.body.y)
+    if (near) this.dockAt(near)
+  }
+
+  private dockAt(location: SpaceLocation) {
+    world.dockTarget = {
+      kind: location.kind,
+      name: location.locationName,
+      description: location.description,
+    }
+    this.autopilot.cancel()
+    this.nearLocation = null
+    gameState.set('hangar')
+  }
+
+  private updatePrompts() {
+    const near = this.nearLocation
+    const destination = this.locations.nearestInteractive(this.ship.body.x, this.ship.body.y)
+    this.autopilotButton.setEnabled(destination !== null || this.autopilot.active)
+    this.autopilotButton.setLabel(this.autopilot.active ? 'Cancel' : 'Auto-pilot')
+    this.dockButton.setEnabled(near !== null)
+    this.dockButton.setLabel(near?.kind === 'planet' ? 'Land' : 'Dock')
+
+    if (near) {
+      this.prompt.text = `[SPACE] ${near.kind === 'planet' ? 'LAND' : 'DOCK'} · ${near.locationName}`
+    } else if (this.autopilot.active && this.autopilot.target) {
+      this.prompt.text = `AUTOPILOT → ${this.autopilot.target.locationName}`
+    } else {
+      this.prompt.text = ''
+    }
   }
 
   private handleCollisions(collisions: CollisionResult[]) {
@@ -184,18 +331,6 @@ export class SpaceScreen extends ScreenBase {
   private showAlert(text: string, seconds = 2.2) {
     this.alert.text = text
     this.alertTimer = seconds
-  }
-
-  private wrapShip() {
-    const body = this.ship.body
-    const margin = 110 * this.ship.scale.x
-    const width = this.viewWidth + margin * 2
-    const height = this.viewHeight + margin * 2
-
-    if (body.x < -margin) body.x += width
-    else if (body.x > this.viewWidth + margin) body.x -= width
-    if (body.y < -margin) body.y += height
-    else if (body.y > this.viewHeight + margin) body.y -= height
   }
 
   private drawBeams() {
@@ -236,7 +371,13 @@ export class SpaceScreen extends ScreenBase {
       : this.hazards.inRadiation
         ? '  RADIATION'
         : ''
-    const activity = this.extractor.active ? '  MINING' : this.tractor.active ? '  TRACTOR' : ''
+    const activity = this.extractor.active
+      ? '  MINING'
+      : this.tractor.active
+        ? '  TRACTOR'
+        : this.autopilot.active
+          ? '  AUTOPILOT'
+          : ''
     this.status.text = [
       `SPD ${Math.round(body.speed)}`,
       `HULL ${Math.round(body.hull)}/${body.stats.hull}`,

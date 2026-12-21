@@ -1,5 +1,6 @@
 import type { Container } from 'pixi.js'
 
+import { world } from '../game/world'
 import { gameState } from '../state/state'
 import { ScreenBase } from './base'
 import { Backdrop, Button, createLabel } from './ui'
@@ -50,6 +51,13 @@ export class DockingScreen extends ScreenBase {
       this.hangarButton,
       this.undockButton
     )
+  }
+
+  protected onMount() {
+    const target = world.dockTarget
+    this.header.text = target.kind === 'planet' ? 'Landed' : 'Docked'
+    this.stationName.text = target.name
+    this.stationInfo.text = target.description
   }
 
   protected onLayout(width: number, height: number) {

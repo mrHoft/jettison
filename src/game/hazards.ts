@@ -92,6 +92,15 @@ export class HazardSystem extends Container {
     return this.radiationDrain > 0
   }
 
+  /** Applies the hazards rolled by the current sector generator. */
+  public setKinds(kinds: HazardKind[]) {
+    this.kinds.clear()
+    for (const kind of kinds) this.kinds.add(kind)
+    this.radiationActive = false
+    this.showerActive = false
+    this.meteors.length = 0
+  }
+
   /** Stores viewport dimensions used by the hazard wave and meteor streaks. */
   public layout(width: number, height: number) {
     this.width = width
@@ -107,7 +116,7 @@ export class HazardSystem extends Container {
     this.time += dt
 
     if (this.kinds.has('radiation')) {
-      this.updateRadiation(dt, ship)
+      this.updateRadiation(dt)
     }
 
     if (this.kinds.has('meteor-shower')) {
@@ -119,7 +128,7 @@ export class HazardSystem extends Container {
     return this.radiationDrain
   }
 
-  private updateRadiation(dt: number, ship: PlayerShip) {
+  private updateRadiation(dt: number) {
     if (this.width <= 0 || this.height <= 0) return
 
     if (!this.radiationActive) {
@@ -136,11 +145,11 @@ export class HazardSystem extends Container {
     this.radX += this.radVx * dt
     this.wrapRadiation()
 
-    // Transform ship offset into the rotated rectangle's local frame.
+    // The ship stays centered on screen, so hazards test the viewport center.
     const halfLength = this.width * RADIATION_LENGTH_FACTOR * 0.5
     const halfThickness = this.height * RADIATION_THICKNESS_FACTOR * 0.5
-    const dx = ship.body.x - this.radX
-    const dy = ship.body.y - this.radY
+    const dx = this.width * 0.5 - this.radX
+    const dy = this.height * 0.5 - this.radY
     const cos = Math.cos(RADIATION_ROTATION)
     const sin = Math.sin(RADIATION_ROTATION)
     const localX = dx * cos + dy * sin

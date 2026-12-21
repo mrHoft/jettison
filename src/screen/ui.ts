@@ -43,15 +43,18 @@ export class Button extends Container {
   private readonly w: number
   private readonly h: number
   private readonly primary: boolean
+  private labelText: string
   private hovered = false
+  private enabled = true
 
   constructor(options: ButtonOptions) {
     super()
     this.w = options.width ?? 220
     this.h = options.height ?? 46
     this.primary = options.primary ?? false
+    this.labelText = options.label.toUpperCase()
     this.text = new Text({
-      text: options.label.toUpperCase(),
+      text: this.labelText,
       anchor: 0.5,
       style: {
         fontFamily: UI_FONT,
@@ -65,6 +68,7 @@ export class Button extends Container {
     this.eventMode = 'static'
     this.cursor = 'pointer'
     this.on('pointerover', () => {
+      if (!this.enabled) return
       this.hovered = true
       this.draw()
     })
@@ -72,9 +76,27 @@ export class Button extends Container {
       this.hovered = false
       this.draw()
     })
-    this.on('pointertap', () => options.onClick())
+    this.on('pointertap', () => {
+      if (this.enabled) options.onClick()
+    })
 
     this.addChild(this.bg, this.text)
+    this.draw()
+  }
+
+  public setLabel(label: string) {
+    const text = label.toUpperCase()
+    if (text === this.labelText) return
+    this.labelText = text
+    this.text.text = text
+  }
+
+  public setEnabled(enabled: boolean) {
+    if (this.enabled === enabled) return
+    this.enabled = enabled
+    this.cursor = enabled ? 'pointer' : 'default'
+    if (!enabled) this.hovered = false
+    this.alpha = enabled ? 1 : 0.4
     this.draw()
   }
 

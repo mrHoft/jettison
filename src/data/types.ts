@@ -85,22 +85,68 @@ export type HazardKind = 'radiation' | 'meteor-shower'
 
 export interface SectorConfig {
   label: string
-  /** Asteroids per 1000 x 1000 px area. */
+  /** Relative asteroid density across belts. */
   asteroidDensity: number
   stationChance: number
   planetChance: number
   hazardChance: number
 }
 
-export interface Sector {
+export interface SatelliteSpec {
+  frame: string
+  /** Visual radius in world pixels. */
+  radius: number
+  orbitRadius: number
+  orbitAngle: number
+  /** Angular speed in rad/s around its planet. */
+  orbitSpeed: number
+}
+
+export interface PlanetSpec {
+  name: string
+  description: string
+  frame: string
+  radius: number
+  orbitRadius: number
+  orbitAngle: number
+  /** Angular speed in rad/s around the central star. */
+  orbitSpeed: number
+  habitable: boolean
+  satellites: SatelliteSpec[]
+}
+
+export interface StationSpec {
+  name: string
+  description: string
+  frame: string
+  radius: number
+  orbitRadius: number
+  orbitAngle: number
+  orbitSpeed: number
+}
+
+export interface BeltSpec {
+  /** Orbit radius of the belt center. */
+  radius: number
+  /** Radial thickness of the belt. */
+  width: number
+  /** Number of asteroids in this belt. */
+  count: number
+  orbitSpeed: number
+}
+
+/** Procedurally generated star system centered on the origin (0, 0). */
+export interface StarSystem {
   id: string
   name: string
   kind: SectorKind
   seed: number
-  width: number
-  height: number
+  starFrame: string
+  starColor: number
+  starRadius: number
+  planets: PlanetSpec[]
+  stations: StationSpec[]
+  belts: BeltSpec[]
   asteroidCount: number
   hazards: HazardKind[]
-  hasStation: boolean
-  hasPlanet: boolean
 }
