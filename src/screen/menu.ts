@@ -5,22 +5,23 @@ import { ScreenBase } from './base'
 import { Backdrop } from '../ui/backdrop'
 import { Button } from '../ui/button'
 import { COLOR } from '../ui/const'
+import { ScreenHeader } from '../ui/header'
 import { createLabel } from '../ui/label'
 
 export class MenuScreen extends ScreenBase {
   protected readonly name = 'menu'
   private readonly backdrop = new Backdrop('hangar_empty', 0.55)
-  private readonly title = createLabel('Jettison', {
-    size: 68,
-    color: 0xffffff,
-    weight: 'bold',
-    letterSpacing: 20,
-    anchor: 0.5,
-  })
-  private readonly subtitle = createLabel('Space Jet Miner', {
-    size: 13,
-    color: COLOR.c90,
-    letterSpacing: 9,
+  private readonly header = new ScreenHeader({
+    title: 'Jettison',
+    subtitle: 'Space Jet Miner',
+    titleSize: 68,
+    titleColor: 0xffffff,
+    titleLetterSpacing: 20,
+    subtitleSize: 13,
+    subtitleColor: COLOR.c90,
+    subtitleAlpha: 1,
+    subtitleLetterSpacing: 9,
+    subtitleGap: 48,
     anchor: 0.5,
   })
   private readonly startButton = new Button({
@@ -40,14 +41,13 @@ export class MenuScreen extends ScreenBase {
   })
 
   protected build(layer: Container) {
-    layer.addChild(this.backdrop, this.title, this.subtitle, this.startButton, this.footer)
+    layer.addChild(this.backdrop, this.header, this.startButton, this.footer)
   }
 
   protected onLayout(width: number, height: number) {
     this.backdrop.layout(width, height)
     const centerX = width / 2
-    this.title.position.set(centerX, height * 0.34)
-    this.subtitle.position.set(centerX, height * 0.34 + 48)
+    this.header.position.set(centerX, height * 0.34)
     this.startButton.position.set(centerX, height * 0.62)
     this.footer.position.set(centerX, height - 26)
   }

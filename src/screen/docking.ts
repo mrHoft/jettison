@@ -6,6 +6,7 @@ import { ScreenBase } from './base'
 import { Backdrop } from '../ui/backdrop'
 import { Button } from '../ui/button'
 import { COLOR } from '../ui/const'
+import { ScreenHeader } from '../ui/header'
 import { createLabel } from '../ui/label'
 
 const MARGIN = 44
@@ -13,17 +14,14 @@ const MARGIN = 44
 export class DockingScreen extends ScreenBase {
   protected readonly name = 'docking'
   private readonly backdrop = new Backdrop('hangar_empty', 0.25)
-  private readonly header = createLabel('Docked', {
-    size: 11,
-    color: COLOR.orange60,
-    letterSpacing: 5,
-    weight: 'bold',
-  })
-  private readonly stationName = createLabel('Orbital Station', {
-    size: 36,
-    color: 0xffffff,
-    letterSpacing: 5,
-    weight: 'bold',
+  private readonly header = new ScreenHeader({
+    title: 'Docked',
+    subtitle: 'Orbital Station',
+    subtitleSize: 36,
+    subtitleColor: 0xffffff,
+    subtitleAlpha: 1,
+    subtitleLetterSpacing: 5,
+    subtitleWeight: 'bold',
   })
   private readonly stationInfo = createLabel('Docking Bay 04 · Systems nominal', {
     size: 13,
@@ -49,7 +47,6 @@ export class DockingScreen extends ScreenBase {
     layer.addChild(
       this.backdrop,
       this.header,
-      this.stationName,
       this.stationInfo,
       this.hangarButton,
       this.undockButton
@@ -58,8 +55,8 @@ export class DockingScreen extends ScreenBase {
 
   protected onMount() {
     const target = world.dockTarget
-    this.header.text = target.kind === 'planet' ? 'Landed' : 'Docked'
-    this.stationName.text = target.name
+    this.header.setTitle(target.kind === 'planet' ? 'Landed' : 'Docked')
+    this.header.setSubtitle(target.name)
     this.stationInfo.text = target.description
   }
 
@@ -67,7 +64,6 @@ export class DockingScreen extends ScreenBase {
     this.backdrop.layout(width, height)
 
     this.header.position.set(MARGIN, 36)
-    this.stationName.position.set(MARGIN, 58)
     this.stationInfo.position.set(MARGIN, 108)
 
     const y = height - MARGIN - 25

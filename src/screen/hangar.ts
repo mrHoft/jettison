@@ -1,17 +1,18 @@
-import { Container, Sprite } from 'pixi.js'
+import { Container, type Application } from 'pixi.js'
 
-import { SHIP_CATALOG, SHIP_STOCK } from '../data/ships'
-import { profile } from '../game/profile'
-import { world } from '../game/world'
-import { gameState } from '../state/state'
+import { SHIP_CATALOG, SHIP_STOCK } from '~/data/ships'
+import { profile } from '~/game/profile'
+import { world } from '~/game/world'
+import { gameState } from '~/state/state'
 import { ScreenBase } from './base'
-import { TradePanel, type TradeRow } from './panel'
-import { Backdrop } from '../ui/backdrop'
-import { Button } from '../ui/button'
+import { TradePanel, type TradeRow } from './trade'
+import { Backdrop } from '~/ui/backdrop'
 import { COLOR } from '~/ui/const'
-import { formatCredits } from '../ui/format'
-import { IconButton } from '../ui/iconButton'
-import { createLabel } from '../ui/label'
+import { Credits } from '~/ui/credits'
+import { formatCredits } from '~/ui/format'
+import { ScreenHeader } from '~/ui/header'
+import { IconButton } from '~/ui/iconButton'
+import { createLabel } from '~/ui/label'
 
 const MARGIN = 44
 const MENU_SIZE = 86
@@ -22,13 +23,17 @@ type PanelId = 'overview' | 'cargo' | 'ships'
 export class HangarScreen extends ScreenBase {
   protected readonly name = 'hangar'
   private readonly backdrop = new Backdrop('hangar_ship01', 0.32)
-  private readonly header = createLabel('Hangar', { size: 11, color: COLOR.orange60, letterSpacing: 5, weight: 'bold' })
-  private readonly location = createLabel('Docked · Orbital Station', { size: 11, color: COLOR.c70, alpha: 0.7, letterSpacing: 2 })
-  private readonly shipName = createLabel('', { size: 30, color: 0xffffff, letterSpacing: 5, weight: 'bold' })
-  private readonly shipDescription = createLabel('', { size: 12, color: COLOR.c90, alpha: 0.9 })
+  private readonly header = new ScreenHeader({
+    title: 'Hangar',
+    subtitle: 'Docked · Orbital Station',
+    titleSize: 22,
+    subtitleSize: 18,
+    subtitleAlpha: 0.7,
+    subtitleLetterSpacing: 2,
+    subtitleGap: 30,
+  })
   private readonly stats = createLabel('', { size: 10, color: COLOR.c70, letterSpacing: 1, weight: 'bold' })
-  private readonly creditsIcon = Sprite.from('icon.credits')
-  private readonly creditsLabel = createLabel('', { size: 20, color: COLOR.orange80, letterSpacing: 1, weight: 'bold' })
+  private readonly credits = new Credits()
 
   private readonly cargoButton = new IconButton({ alias: 'icon.cargo', label: 'Cargo', size: MENU_SIZE, onClick: () => this.select('cargo') })
   private readonly shipButton = new IconButton({ alias: 'icon.ship', label: 'Ships', size: MENU_SIZE, onClick: () => this.select('ships') })
@@ -47,37 +52,31 @@ export class HangarScreen extends ScreenBase {
     this.fuelButton,
   ]
   private readonly menu = new Container()
-  private readonly panel = new TradePanel()
-  private readonly launchButton = new Button({
+  private readonly trade: TradePanel
+  private readonly launchButton = new IconButton({
+    alias: 'icon.launch',
     label: 'Launch',
-    primary: true,
-    width: 200,
-    height: 50,
-    fontSize: 14,
+    size: MENU_SIZE,
     onClick: () => gameState.set('space'),
   })
-  private readonly menuButton = new Button({
+  private readonly menuButton = new IconButton({
+    alias: 'icon.menu',
     label: 'Menu',
-    width: 160,
-    height: 50,
+    size: MENU_SIZE,
     onClick: () => gameState.set('menu'),
   })
   private selected: PanelId = 'overview'
   private viewWidth = 0
   private viewHeight = 0
 
-  constructor() {
+  constructor(app: Application) {
     super()
+    this.trade = new TradePanel(app)
     this.unitButton.setEnabled(false)
     this.moduleButton.setEnabled(false)
     this.upgradeButton.setEnabled(false)
     this.repairButton.setEnabled(false)
     this.fuelButton.setEnabled(false)
-    this.creditsLabel.anchor.set(1, 0)
-    this.creditsIcon.anchor.set(0.5)
-    const iconSize = 24
-    const { width, height } = this.creditsIcon.texture
-    this.creditsIcon.scale.set(iconSize / Math.max(width, height))
   }
 
   protected build(layer: Container) {
@@ -85,13 +84,9 @@ export class HangarScreen extends ScreenBase {
     layer.addChild(
       this.backdrop,
       this.header,
-      this.location,
-      this.shipName,
-      this.shipDescription,
-      this.creditsIcon,
-      this.creditsLabel,
+      this.credits,
       this.menu,
-      this.panel,
+      this.trade,
       this.stats,
       this.launchButton,
       this.menuButton,
@@ -109,28 +104,25 @@ export class HangarScreen extends ScreenBase {
     this.backdrop.layout(width, height)
 
     this.header.position.set(MARGIN, 28)
-    this.location.position.set(MARGIN, 48)
-    this.shipName.position.set(MARGIN, 64)
-    this.shipDescription.position.set(MARGIN, 102)
+    this.credits.position.set(width - MARGIN, 30)
 
     const menuHeight = this.menuButtons.length * MENU_SIZE + (this.menuButtons.length - 1) * MENU_GAP
     const menuTop = Math.max(150, (height - menuHeight) / 2)
     this.menu.position.set(MARGIN + MENU_SIZE / 2, menuTop + MENU_SIZE / 2)
     this.menuButtons.forEach((button, index) => { button.position.set(0, index * (MENU_SIZE + MENU_GAP)) })
 
-    const panelX = MARGIN + MENU_SIZE + 28
+    const panelWidth = Math.min(480, width - MARGIN - MENU_SIZE - 28)
+    const panelX = (width - panelWidth) >> 1
     const panelY = 132
-    const panelWidth = Math.max(320, width - panelX - MARGIN)
     const panelHeight = Math.max(260, height - panelY - 118)
-    this.panel.position.set(panelX, panelY)
-    this.panel.layout(panelWidth, panelHeight)
+    this.trade.position.set(panelX, panelY)
+    this.trade.layout(panelWidth, panelHeight)
 
     this.stats.position.set(panelX, height - 100)
-    this.layoutCredits()
 
-    const y = height - MARGIN - 25
-    this.menuButton.position.set(width - MARGIN - 80, y)
-    this.launchButton.position.set(width - MARGIN - 160 - 12 - 100, y)
+    const y = height - MARGIN - MENU_SIZE / 2
+    this.menuButton.position.set(width - MARGIN - MENU_SIZE / 2, y)
+    this.launchButton.position.set(width - MARGIN - MENU_SIZE - 12 - MENU_SIZE / 2, y)
   }
 
   private select(id: PanelId) {
@@ -140,8 +132,6 @@ export class HangarScreen extends ScreenBase {
 
   private refresh() {
     const ship = profile.ship
-    this.shipName.text = ship.name
-    this.shipDescription.text = ship.description
     this.stats.text = [
       `HULL ${ship.stats.hull}`,
       `CARGO ${profile.cargo.used}/${profile.cargo.capacity}`,
@@ -150,15 +140,14 @@ export class HangarScreen extends ScreenBase {
       `THRUST ${ship.stats.thrust}`,
       `TURN ${ship.stats.turn}`,
     ].join('   ')
-    this.creditsLabel.text = formatCredits(profile.credits)
-    this.location.text = `${world.dockTarget.kind === 'planet' ? 'Landed' : 'Docked'} · ${world.dockTarget.name}`
+    this.credits.setCredits(profile.credits)
+    this.header.setSubtitle(`${world.dockTarget.kind === 'planet' ? 'Landed' : 'Docked'} · ${world.dockTarget.name}`)
 
     this.backdrop.setTexture(ship.id === 'ship01' ? 'hangar_ship01' : 'hangar_empty')
     if (this.viewWidth > 0) this.backdrop.layout(this.viewWidth, this.viewHeight)
 
     this.updateMenuState()
     this.refreshPanel()
-    this.layoutCredits()
   }
 
   private updateMenuState() {
@@ -174,10 +163,10 @@ export class HangarScreen extends ScreenBase {
 
   private showOverview() {
     const ship = profile.ship
-    this.panel.setHeader(ship.name, ship.description)
-    this.panel.setFooter(null)
-    this.panel.setMessage('Pick a menu entry on the left, or launch when ready.')
-    this.panel.setRows([
+    this.trade.setHeader(ship.name, ship.description)
+    this.trade.setFooter(null)
+    this.trade.setMessage('Pick a menu entry on the left, or launch when ready.')
+    this.trade.setGoods([
       { id: 'hull', title: 'Hull', subtitle: 'Structural integrity', meta: `${ship.stats.hull} HP` },
       { id: 'cargo', title: 'Cargo', subtitle: 'Bay capacity', meta: `${profile.cargo.capacity} units` },
       { id: 'fuel', title: 'Fuel', subtitle: 'Tank capacity', meta: `${ship.stats.fuel}` },
@@ -192,12 +181,12 @@ export class HangarScreen extends ScreenBase {
   private showCargo() {
     const cargo = profile.cargo
     const stacks = cargo.entries()
-    this.panel.setHeader('Cargo', `${cargo.used} / ${cargo.capacity} used · ${formatCredits(cargo.totalValue)} cr`)
-    this.panel.setFooter(stacks.length > 0 ? 'Sell all' : null, () => this.sellAll())
-    this.panel.setMessage(
+    this.trade.setHeader('Cargo', `${cargo.used} / ${cargo.capacity} used · ${formatCredits(cargo.totalValue)} cr`)
+    this.trade.setFooter(stacks.length > 0 ? 'Sell all' : null, () => this.sellAll())
+    this.trade.setMessage(
       stacks.length > 0 ? 'Sell a stack to convert it into credits.' : 'Cargo bay is empty. Launch and mine asteroids to fill it.',
     )
-    this.panel.setRows(stacks.map<TradeRow>(stack => ({
+    this.trade.setGoods(stacks.map<TradeRow>(stack => ({
       id: stack.mineral.id,
       title: stack.mineral.name,
       subtitle: `×${stack.amount} · ${stack.size} cargo`,
@@ -211,10 +200,10 @@ export class HangarScreen extends ScreenBase {
 
   private showShips() {
     const ownedCount = SHIP_STOCK.filter(ship => profile.isOwned(ship.id)).length
-    this.panel.setHeader('Ships', `${formatCredits(profile.credits)} credits · ${ownedCount} hulls owned`)
-    this.panel.setFooter(null)
-    this.panel.setMessage('Buy a hull or switch to one you own. Cargo must fit the new bay.')
-    this.panel.setRows(SHIP_STOCK.map<TradeRow>(ship => {
+    this.trade.setHeader('Ships', `${formatCredits(profile.credits)} credits · ${ownedCount} hulls owned`)
+    this.trade.setFooter(null)
+    this.trade.setMessage('Buy a hull or switch to one you own. Cargo must fit the new bay.')
+    this.trade.setGoods(SHIP_STOCK.map<TradeRow>(ship => {
       const active = profile.shipId === ship.id
       const owned = profile.isOwned(ship.id)
       return {
@@ -235,7 +224,7 @@ export class HangarScreen extends ScreenBase {
     if (!stack) return
     const earned = profile.sell(mineralId, stack.amount)
     this.refresh()
-    this.panel.setMessage(
+    this.trade.setMessage(
       `Sold ${stack.mineral.name} ×${stack.amount} for ${formatCredits(earned)} cr.`,
       COLOR.cerulean,
     )
@@ -244,7 +233,7 @@ export class HangarScreen extends ScreenBase {
   private sellAll() {
     const earned = profile.sellAll()
     this.refresh()
-    this.panel.setMessage(
+    this.trade.setMessage(
       earned > 0 ? `Sold all cargo for ${formatCredits(earned)} cr.` : 'Cargo bay is empty.',
       earned > 0 ? COLOR.cerulean : COLOR.c70,
     )
@@ -256,20 +245,14 @@ export class HangarScreen extends ScreenBase {
     this.refresh()
     if (!ship) return
     if (result === 'poor') {
-      this.panel.setMessage('Not enough credits for this hull.', COLOR.red)
+      this.trade.setMessage('Not enough credits for this hull.', COLOR.red)
     } else if (result === 'cargo') {
-      this.panel.setMessage('Cargo is too heavy for this hull. Sell some cargo first.', COLOR.red)
+      this.trade.setMessage('Cargo is too heavy for this hull. Sell some cargo first.', COLOR.red)
     } else if (result === 'bought') {
-      this.panel.setMessage(`${ship.name} purchased and selected.`, COLOR.cerulean)
+      this.trade.setMessage(`${ship.name} purchased and selected.`, COLOR.cerulean)
     } else if (result === 'selected') {
-      this.panel.setMessage(`${ship.name} selected.`, COLOR.cerulean)
+      this.trade.setMessage(`${ship.name} selected.`, COLOR.cerulean)
     }
   }
 
-  private layoutCredits() {
-    if (this.viewWidth <= 0) return
-    this.creditsLabel.position.set(this.viewWidth - MARGIN, 30)
-    const centerY = 30 + this.creditsLabel.height / 2
-    this.creditsIcon.position.set(this.viewWidth - MARGIN - this.creditsLabel.width - 14, centerY)
-  }
 }

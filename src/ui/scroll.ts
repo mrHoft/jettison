@@ -22,8 +22,8 @@ export class Scroll extends Container {
       mask: Sprite.from('pixel')
     }
     this.scroll = {
-      bg: new Graphics().rect(0, 0, SCROLL_DMS.width, SCROLL_DMS.width).fill(COLOR.c30),
-      bar: new Graphics().rect(0, 0, SCROLL_DMS.width - SCROLL_DMS.padding * 2, SCROLL_DMS.width - SCROLL_DMS.padding * 2).fill(COLOR.c60)
+      bg: new Graphics().rect(0, 0, SCROLL_DMS.width, SCROLL_DMS.width).fill(COLOR.c20),
+      bar: new Graphics().rect(0, 0, SCROLL_DMS.width - SCROLL_DMS.padding * 2, SCROLL_DMS.width - SCROLL_DMS.padding * 2).fill(COLOR.c40)
     }
     this.scroll.bar
       .on('pointerdown', this.handlers.pointerDown)
@@ -80,9 +80,16 @@ export class Scroll extends Container {
     }
   }
 
+  public scrollToTop() {
+    this.inner.element.y = 0
+    this.scroll.bar.y = SCROLL_DMS.padding
+  }
+
   public resize = ({ outer, inner }: { outer: { width: number, height: number }, inner: { width: number, height: number } }) => {
-    const scale = Math.min((outer.height - SCROLL_DMS.padding * 2) / inner.height, 1)
-    let restoreY = Math.max(this.scroll.bar.y / this.dms.scale * scale, SCROLL_DMS.padding)
+    const oldScale = this.dms.scale || 1
+    const trackHeight = Math.max(1, outer.height - SCROLL_DMS.padding * 2)
+    const scale = inner.height > 0 ? Math.min(trackHeight / inner.height, 1) : 1
+    let restoreY = SCROLL_DMS.padding + Math.max(0, this.scroll.bar.y - SCROLL_DMS.padding) * (scale / oldScale)
     this.dms.outer = outer
     this.dms.inner = inner
     this.dms.scale = scale

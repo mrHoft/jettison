@@ -41,22 +41,29 @@
 - Hangar: left column of 64x64 `IconButton`s (cargo and ships active; unit/module/upgrade/repair/fuel disabled until later tasks), credits with `icon.credits` top-right, ship overview panel, shared `TradePanel` (`src/screen/panel.ts`) for sell/buy lists, cargo sell (per stack + sell all) using `MINERALS` values, and 12-ship stock with prices in `SHIP_CATALOG` (buy/select).
 - `src/game/profile.ts` holds player credits, owned ships, active ship and the shared `CargoHold`; the space screen rebuilds its `PlayerShip` when the active hull changes, so mining cargo persists into the hangar for selling.
 
-## Task 7: Ship Customization
+## Task 7: Ship refuel & repair
+- Define starting credits, hull repair cost, fuel cost constants in a new src/game/const.ts
+- Change setLabel(label: string) method to setLabel(label: string | Component) in IconButton (src/ui/iconButton.ts).
+- Make repair and fuel hangar menu buttons to show repair/fuel cost. Make cost value have COLOR.orange80 color.
+- Make repair and fuel buttons to be enabled/disabled depend of player balance.
+- Make repair and fuel buttons to repair/refuel in cost of credits.
+
+## Task 8: Ship Customization
 - Implement Unit/Module equipping (use 'ship_scheme' texture), energy routing, and stat calculations.
 - Build upgrade system (8-step progress bars for base stats).
 
-## Task 8: UI/UX Implementation
+## Task 9: UI/UX Implementation
 - Space HUD: Bottom arcs (Speed, Fuel, Hull, Energy), Cargo display, Auto-pilot button, Extractor readiness.
 - Hangar UI: Ship display, Left menu column, Top-right credits, Bottom stats.
 - Menus: Cargo (sell), Ships (buy/switch), Units/Modules (equip/sell), Upgrades (buy).
 
-## Task 9: Visuals, VFX & Audio
+## Task 10: Visuals, VFX & Audio
 - Implement VFX: Lidar circles, Extractor rays (`░▓█▓░` 'texture_ray'), Tractor dotted lines, damage masks.
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).
 - Add SFX (collisions, thrusters, extractors).
 - Use ToneService for UI sounds.
 
-## Task 10: Meta-Progression & Polish
+## Task 11: Meta-Progression & Polish
 - Implement death penalty (lose ship/unbanked cargo).
 - Add meta-progression (blueprints/rep for permanent unlocks).
 - Playtesting and balancing (fuel rates, mining yields, hazard damage).

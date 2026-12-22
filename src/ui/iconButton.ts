@@ -16,6 +16,7 @@ export class IconButton extends Container {
   private readonly icon: Sprite
   private readonly text: Text
   private readonly size: number
+  private labelText: string
   private hovered = false
   private active = false
   private enabled = true
@@ -24,14 +25,16 @@ export class IconButton extends Container {
     super()
     this.size = options.size ?? 100
     this.icon = Sprite.from(options.alias)
+    this.icon.tint = COLOR.c80
     this.icon.anchor.set(0.5)
     const max = this.size * 0.64
     const { width, height } = this.icon.texture
     const scale = Math.min(max / width, max / height)
     this.icon.scale.set(scale)
     this.icon.position.set(0, -6)
+    this.labelText = options.label.toUpperCase()
     this.text = new Text({
-      text: options.label.toUpperCase(),
+      text: this.labelText,
       anchor: 0.5,
       style: {
         fontFamily: UI_FONT,
@@ -55,11 +58,20 @@ export class IconButton extends Container {
       this.draw()
     })
     this.on('pointertap', () => {
+      this.hovered = false
+      this.draw()
       if (this.enabled) options.onClick()
     })
 
     this.addChild(this.bg, this.icon, this.text)
     this.draw()
+  }
+
+  public setLabel(label: string) {
+    const text = label.toUpperCase()
+    if (text === this.labelText) return
+    this.labelText = text
+    this.text.text = text
   }
 
   public setActive(active: boolean) {

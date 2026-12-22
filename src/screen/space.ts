@@ -21,11 +21,13 @@ import { input } from '../input/input'
 import { gameState } from '../state/state'
 import { clamp } from '../utils/math'
 import { ScreenBase } from './base'
-import { Button } from '../ui/button'
 import { COLOR } from '../ui/const'
+import { ScreenHeader } from '../ui/header'
+import { IconButton } from '../ui/iconButton'
 import { createLabel } from '../ui/label'
 
 const MARGIN = 44
+const MENU_SIZE = 64
 
 export class SpaceScreen extends ScreenBase {
   protected readonly name = 'space'
@@ -46,16 +48,9 @@ export class SpaceScreen extends ScreenBase {
   private system: StarSystem | null = null
   private star: SystemStar | null = null
   private nearLocation: SpaceLocation | null = null
-  private readonly header = createLabel('Open Space', {
-    size: 11,
-    color: COLOR.orange60,
-    letterSpacing: 5,
-    weight: 'bold',
-  })
-  private readonly subtitle = createLabel('Flight systems online', {
-    size: 13,
-    color: COLOR.c70,
-    alpha: 0.75,
+  private readonly header = new ScreenHeader({
+    title: 'Open Space',
+    subtitle: 'Flight systems online',
   })
   private readonly status = createLabel('', {
     size: 12,
@@ -83,25 +78,22 @@ export class SpaceScreen extends ScreenBase {
     alpha: 0.55,
     letterSpacing: 1,
   })
-  private readonly autopilotButton = new Button({
+  private readonly autopilotButton = new IconButton({
+    alias: 'icon.auto_pilot',
     label: 'Auto-pilot',
-    width: 180,
-    height: 42,
-    fontSize: 11,
+    size: MENU_SIZE,
     onClick: () => this.toggleAutopilot(),
   })
-  private readonly dockButton = new Button({
+  private readonly dockButton = new IconButton({
+    alias: 'icon.land',
     label: 'Dock',
-    primary: true,
-    width: 200,
-    height: 50,
-    fontSize: 14,
+    size: MENU_SIZE,
     onClick: () => this.dockNearest(),
   })
-  private readonly menuButton = new Button({
+  private readonly menuButton = new IconButton({
+    alias: 'icon.menu',
     label: 'Menu',
-    width: 160,
-    height: 50,
+    size: MENU_SIZE,
     onClick: () => gameState.set('menu'),
   })
   private viewWidth = 0
@@ -154,7 +146,6 @@ export class SpaceScreen extends ScreenBase {
       this.systemLayer,
       this.hazards,
       this.header,
-      this.subtitle,
       this.status,
       this.alert,
       this.prompt,
@@ -191,12 +182,11 @@ export class SpaceScreen extends ScreenBase {
     this.updateCamera()
 
     const dockGap = 12
-    const buttonsY = height - MARGIN - 25
-    this.menuButton.position.set(width - MARGIN - 80, buttonsY)
-    this.dockButton.position.set(width - MARGIN - 80 - dockGap - 100, buttonsY)
-    this.autopilotButton.position.set(width - MARGIN - 90, MARGIN + 4)
+    const buttonsY = height - MARGIN - MENU_SIZE / 2
+    this.menuButton.position.set(width - MARGIN - MENU_SIZE / 2, buttonsY)
+    this.dockButton.position.set(width - MARGIN - MENU_SIZE - dockGap - MENU_SIZE / 2, buttonsY)
+    this.autopilotButton.position.set(width - MARGIN - MENU_SIZE / 2, MARGIN + MENU_SIZE / 2)
     this.header.position.set(MARGIN, 36)
-    this.subtitle.position.set(MARGIN, 58)
     this.status.position.set(MARGIN, 82)
     this.alert.position.set(MARGIN, 104)
     this.prompt.position.set(width / 2, height - MARGIN - 82)
@@ -208,8 +198,8 @@ export class SpaceScreen extends ScreenBase {
     this.system = system
     world.system = system
     this.hazards.setKinds(system.hazards)
-    this.header.text = system.name
-    this.subtitle.text = `${SECTOR_KINDS[system.kind].label} · ${system.planets.length} planets · ${system.asteroidCount} asteroids`
+    this.header.setTitle(system.name)
+    this.header.setSubtitle(`${SECTOR_KINDS[system.kind].label} · ${system.planets.length} planets · ${system.asteroidCount} asteroids`)
 
     this.star = new SystemStar(system.starFrame, system.starRadius, system.starColor)
     this.starLayer.addChild(this.star)

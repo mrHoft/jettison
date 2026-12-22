@@ -63,7 +63,7 @@ const boot = async () => {
 
     const manager = new ScreenManager(app)
     manager.register('menu', new MenuScreen())
-    manager.register('hangar', new HangarScreen())
+    manager.register('hangar', new HangarScreen(app))
     manager.register('space', new SpaceScreen())
     manager.register('docking', new DockingScreen())
     gameState.set('menu')
