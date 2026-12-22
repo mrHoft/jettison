@@ -41,15 +41,18 @@
 - Hangar: left column of 64x64 `IconButton`s (cargo and ships active; unit/module/upgrade/repair/fuel disabled until later tasks), credits with `icon.credits` top-right, ship overview panel, shared `TradePanel` (`src/screen/panel.ts`) for sell/buy lists, cargo sell (per stack + sell all) using `MINERALS` values, and 12-ship stock with prices in `SHIP_CATALOG` (buy/select).
 - `src/game/profile.ts` holds player credits, owned ships, active ship and the shared `CargoHold`; the space screen rebuilds its `PlayerShip` when the active hull changes, so mining cargo persists into the hangar for selling.
 
-## Task 7: Ship refuel & repair
-- Define starting credits, hull repair cost, fuel cost constants in a new src/game/const.ts
+## Task 7: Ship refuel & repair (done)
+- Define starting credits, hull repair cost, fuel cost constants in a new src/data/credits.ts
 - Change setLabel(label: string) method to setLabel(label: string | Component) in IconButton (src/ui/iconButton.ts).
 - Make repair and fuel hangar menu buttons to show repair/fuel cost. Make cost value have COLOR.orange80 color.
 - Make repair and fuel buttons to be enabled/disabled depend of player balance.
 - Make repair and fuel buttons to repair/refuel in cost of credits.
+- `src/data/credits.ts` holds `STARTING_CREDITS`, `HULL_REPAIR_COST` and `FUEL_COST`; `profile` tracks current hull/fuel (synced with the space ship), computes full-repair/refill costs and exposes `repairHull()` / `refuel()`. Hangar repair/fuel buttons show a two-line label with the cost in `COLOR.orange80`, enable only when service is needed and affordable, and update stats after payment.
 
 ## Task 8: Ship Customization
-- Implement Unit/Module equipping (use 'ship_scheme' texture), energy routing, and stat calculations.
+- Implement Unit/Module equipping (use `ship${n}_sketch` 200x200px texture).
+- Place slots on sketch depend of anchor points from SHIPS (src/data/ship.scheme.ts)
+- Implement stat calculations: energy generation, energy consumption, total weight.
 - Build upgrade system (8-step progress bars for base stats).
 
 ## Task 9: UI/UX Implementation

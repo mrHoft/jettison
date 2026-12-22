@@ -40,8 +40,8 @@ export class HangarScreen extends ScreenBase {
   private readonly unitButton = new IconButton({ alias: 'icon.unit', label: 'Units', size: MENU_SIZE, onClick: () => { } })
   private readonly moduleButton = new IconButton({ alias: 'icon.module', label: 'Modules', size: MENU_SIZE, onClick: () => { } })
   private readonly upgradeButton = new IconButton({ alias: 'icon.upgrade', label: 'Upgrades', size: MENU_SIZE, onClick: () => { } })
-  private readonly repairButton = new IconButton({ alias: 'icon.repair', label: 'Repair', size: MENU_SIZE, onClick: () => { } })
-  private readonly fuelButton = new IconButton({ alias: 'icon.fuel', label: 'Fuel', size: MENU_SIZE, onClick: () => { } })
+  private readonly repairButton = new IconButton({ alias: 'icon.repair', label: 'Repair', size: MENU_SIZE, onClick: () => this.repair() })
+  private readonly fuelButton = new IconButton({ alias: 'icon.fuel', label: 'Fuel', size: MENU_SIZE, onClick: () => this.refuel() })
   private readonly menuButtons = [
     this.cargoButton,
     this.shipButton,
@@ -75,8 +75,6 @@ export class HangarScreen extends ScreenBase {
     this.unitButton.setEnabled(false)
     this.moduleButton.setEnabled(false)
     this.upgradeButton.setEnabled(false)
-    this.repairButton.setEnabled(false)
-    this.fuelButton.setEnabled(false)
   }
 
   protected build(layer: Container) {
@@ -133,9 +131,9 @@ export class HangarScreen extends ScreenBase {
   private refresh() {
     const ship = profile.ship
     this.stats.text = [
-      `HULL ${ship.stats.hull}`,
+      `HULL ${(profile.hull + 0.5) | 0}/${ship.stats.hull}`,
       `CARGO ${profile.cargo.used}/${profile.cargo.capacity}`,
-      `FUEL ${ship.stats.fuel}`,
+      `FUEL ${(profile.fuel + 0.5) | 0}/${ship.stats.fuel}`,
       `ENERGY ${ship.stats.energy}`,
       `THRUST ${ship.stats.thrust}`,
       `TURN ${ship.stats.turn}`,
@@ -147,12 +145,37 @@ export class HangarScreen extends ScreenBase {
     if (this.viewWidth > 0) this.backdrop.layout(this.viewWidth, this.viewHeight)
 
     this.updateMenuState()
+    this.updateServiceButtons()
     this.refreshPanel()
   }
 
   private updateMenuState() {
     this.cargoButton.setActive(this.selected === 'cargo')
     this.shipButton.setActive(this.selected === 'ships')
+  }
+
+  private updateServiceButtons() {
+    const repairCost = profile.repairCost
+    const refuelCost = profile.refuelCost
+    this.repairButton.setLabel(this.serviceLabel('Repair', repairCost))
+    this.fuelButton.setLabel(this.serviceLabel('Fuel', refuelCost))
+    this.repairButton.setEnabled(repairCost > 0 && profile.canAfford(repairCost))
+    this.fuelButton.setEnabled(refuelCost > 0 && profile.canAfford(refuelCost))
+  }
+
+  private serviceLabel(title: string, cost: number): Container {
+    const container = new Container()
+    const label = createLabel(title.toUpperCase(), { size: 10, color: COLOR.ice, letterSpacing: 1, weight: 'bold' })
+    const price = createLabel(`${formatCredits(cost)} cr`, { size: 10, color: COLOR.orange80, weight: 'bold' })
+    label.anchor.set(0, 0.5)
+    price.anchor.set(0, 0.5)
+    const gap = 6
+    const total = label.width + gap + price.width
+    const left = -(total * 0.5)
+    label.position.set(left, 0)
+    price.position.set(left + label.width + gap, 0)
+    container.addChild(label, price)
+    return container
   }
 
   private refreshPanel() {
@@ -167,9 +190,9 @@ export class HangarScreen extends ScreenBase {
     this.trade.setFooter(null)
     this.trade.setMessage('Pick a menu entry on the left, or launch when ready.')
     this.trade.setGoods([
-      { id: 'hull', title: 'Hull', subtitle: 'Structural integrity', meta: `${ship.stats.hull} HP` },
+      { id: 'hull', title: 'Hull', subtitle: 'Structural integrity', meta: `${(profile.hull + 0.5) | 0}/${ship.stats.hull} HP` },
       { id: 'cargo', title: 'Cargo', subtitle: 'Bay capacity', meta: `${profile.cargo.capacity} units` },
-      { id: 'fuel', title: 'Fuel', subtitle: 'Tank capacity', meta: `${ship.stats.fuel}` },
+      { id: 'fuel', title: 'Fuel', subtitle: 'Tank capacity', meta: `${(profile.fuel + 0.5) | 0}/${ship.stats.fuel}` },
       { id: 'energy', title: 'Energy', subtitle: 'Battery capacity', meta: `${ship.stats.energy}` },
       { id: 'thrust', title: 'Thrust', subtitle: 'Main engine acceleration', meta: `${ship.stats.thrust}` },
       { id: 'turn', title: 'Turn', subtitle: 'Rotation speed', meta: `${ship.stats.turn} rad/s` },
@@ -217,6 +240,22 @@ export class HangarScreen extends ScreenBase {
         onAction: () => this.handleShip(ship.id),
       }
     }))
+  }
+
+  private repair() {
+    const cost = profile.repairHull()
+    this.refresh()
+    if (cost > 0) {
+      this.trade.setMessage(`Hull repaired for ${formatCredits(cost)} cr.`, COLOR.cerulean)
+    }
+  }
+
+  private refuel() {
+    const cost = profile.refuel()
+    this.refresh()
+    if (cost > 0) {
+      this.trade.setMessage(`Fuel tank refilled for ${formatCredits(cost)} cr.`, COLOR.cerulean)
+    }
   }
 
   private sellStack(mineralId: string) {

@@ -3,6 +3,8 @@ import { Container, Graphics, Sprite, Text } from 'pixi.js'
 import { UI_FONT } from './label'
 import { COLOR } from './const'
 
+export type Component = Container
+
 export interface IconButtonOptions {
   alias: string
   label: string
@@ -14,9 +16,11 @@ export interface IconButtonOptions {
 export class IconButton extends Container {
   private readonly bg = new Graphics()
   private readonly icon: Sprite
+  private readonly labelLayer = new Container()
   private readonly text: Text
   private readonly size: number
   private labelText: string
+  private customLabel: Component | null = null
   private hovered = false
   private active = false
   private enabled = true
@@ -38,13 +42,14 @@ export class IconButton extends Container {
       anchor: 0.5,
       style: {
         fontFamily: UI_FONT,
-        fontSize: 8,
+        fontSize: 10,
         fontWeight: 'bold',
         letterSpacing: 1,
         fill: COLOR.ice,
       },
     })
-    this.text.position.set(0, this.size / 2 - 10)
+    this.labelLayer.position.set(0, this.size / 2 - 10)
+    this.labelLayer.addChild(this.text)
 
     this.eventMode = 'static'
     this.cursor = 'pointer'
@@ -63,15 +68,33 @@ export class IconButton extends Container {
       if (this.enabled) options.onClick()
     })
 
-    this.addChild(this.bg, this.icon, this.text)
+    this.addChild(this.bg, this.icon, this.labelLayer)
     this.draw()
   }
 
-  public setLabel(label: string) {
-    const text = label.toUpperCase()
-    if (text === this.labelText) return
-    this.labelText = text
-    this.text.text = text
+  public setLabel(label: string | Component) {
+    if (typeof label === 'string') {
+      const text = label.toUpperCase()
+      if (this.customLabel) {
+        this.customLabel.removeFromParent()
+        this.customLabel.destroy({ children: true })
+        this.customLabel = null
+        this.labelLayer.addChild(this.text)
+      }
+      if (text === this.labelText) return
+      this.labelText = text
+      this.text.text = text
+      return
+    }
+    if (label === this.customLabel) return
+    if (this.customLabel) {
+      this.customLabel.removeFromParent()
+      this.customLabel.destroy({ children: true })
+    } else {
+      this.text.removeFromParent()
+    }
+    this.customLabel = label
+    this.labelLayer.addChild(label)
   }
 
   public setActive(active: boolean) {

@@ -1,5 +1,7 @@
 import { Application, Container, Sprite, Graphics, Assets, Texture, RenderTexture, BlurFilter, type TextureSourceLike, type ContainerChild } from 'pixi.js'
 import { nextFrame } from './utils/frame'
+import { OutlineFilter } from './utils/outline'
+import { SHIPS } from './data/ship.scheme'
 
 const originalAssetsGet = Assets.get.bind(Assets)
 Assets.get = function <T = unknown>(keys: string | string[]): T | Record<string, T> {
@@ -29,9 +31,7 @@ Texture.from = function (id: TextureSourceLike, skipCache?: boolean): Texture {
   return originalTextureFrom(id, skipCache)
 }
 
-const s = 100
-const c = s / 4
-
+const s = 100, c = s / 4
 const renderDummy: Record<string, () => Graphics | Container | Sprite> = {
   'pixel': () => new Graphics().rect(0, 0, 1, 1).fill(0xffffff),
   'dummy_asset': () => new Graphics().rect(0, 0, s, s).fill(0x303030).rect(c, 0, c, c).rect(c * 3, 0, c, c).rect(0, c, c, c).rect(c * 2, c, c, c).rect(c, c * 2, c, c).rect(c * 3, c * 2, c, c).rect(0, c * 3, c, c).rect(c * 2, c * 3, c, c).fill(0x404040).rect(1, 1, s - 1, s - 1).stroke({ width: 2, color: 0x000000 }),
@@ -52,7 +52,8 @@ export class Renderer {
   public init = async (onProgress?: (progress: number, step: number, total: number) => void) => {
     const steps: (() => void)[] = [
       () => this.renderAssets(renderDummy),
-      () => this.renderBlurredTextures()
+      () => this.renderBlurredTextures(),
+      ...Object.keys(SHIPS).map(key => () => this.renderSketch(key))
     ]
 
     onProgress?.(0, 0, steps.length)
@@ -125,6 +126,21 @@ export class Renderer {
     circle.destroy({ context: true })
     mask.destroy({ context: true })
     container.destroy()
+  }
+
+  private renderSketch(name: string) {
+    if (Assets.cache.has(`${name}_sketch`)) return
+
+    const size = 200
+    const container = new Container()
+    container.filters = [new OutlineFilter()]
+    const texture = RenderTexture.create({ width: size, height: size })
+    const sprite = Sprite.from(name)
+    container.addChild(sprite)
+    this.app.renderer.render({ container, target: texture, clear: true })
+    Assets.cache.set(`${name}_sketch`, texture)
+    texture.destroy()
+    container.destroy({ children: true })
   }
 
   public make(name: string, sprite: Container | Sprite) {

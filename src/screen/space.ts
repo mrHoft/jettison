@@ -115,6 +115,8 @@ export class SpaceScreen extends ScreenBase {
 
   private createShip(): PlayerShip {
     const ship = new PlayerShip(profile.shipId, profile.unitIds, profile.moduleIds, profile.cargo)
+    ship.body.hull = profile.hull
+    ship.body.fuel = profile.fuel
     this.shipLayer.addChild(ship)
     return ship
   }
@@ -158,10 +160,13 @@ export class SpaceScreen extends ScreenBase {
 
   protected onMount() {
     if (profile.shipId !== this.shipId) this.rebuildShip()
+    this.ship.body.hull = profile.hull
+    this.ship.body.fuel = profile.fuel
     input.setEnabled(true)
   }
 
   protected onUnmount() {
+    profile.syncVitals(this.ship.body.hull, this.ship.body.fuel)
     input.setEnabled(false)
     this.autopilot.cancel()
   }
@@ -279,6 +284,7 @@ export class SpaceScreen extends ScreenBase {
     }
     if (collisions.length > 0) this.handleCollisions(collisions)
     this.ship.position.set(this.ship.body.x, this.ship.body.y)
+    profile.syncVitals(this.ship.body.hull, this.ship.body.fuel)
 
     this.nearLocation = this.locations.locationInRange(this.ship.body.x, this.ship.body.y)
     this.updateCamera()

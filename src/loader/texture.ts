@@ -6,7 +6,6 @@ export const assetsTexture: ResolvedAsset[] = [
   // Ship
   { alias: 'ships_set', src: '/assets/ships_set.png' },
   { alias: 'jet_stream_set', src: '/assets/jet_stream_set.png' },
-  { alias: 'ship_scheme', src: '/assets/ship_scheme.svg' },
   { alias: 'engine_set', src: '/assets/engine_set.png' },
   { alias: 'turn_engine_set', src: '/assets/turn_engine_set.png' },
   { alias: 'extractor_set', src: '/assets/extractor_set.png' },

@@ -1,11 +1,9 @@
+import { FUEL_COST, HULL_REPAIR_COST, STARTING_CREDITS } from '../data/credits'
 import { MINERALS } from '../data/minerals'
 import { DEFAULT_SHIP_ID, SHIP_CATALOG } from '../data/ships'
 import type { Ship } from '../data/types'
 import { CargoHold } from './cargo'
 import { DEFAULT_MODULE_LOADOUT, DEFAULT_UNIT_LOADOUT } from './player'
-
-/** Starting credits for a fresh pilot. */
-export const STARTING_CREDITS = 2500
 
 export type ShipPurchaseResult = 'bought' | 'selected' | 'poor' | 'cargo' | 'unknown'
 
@@ -18,12 +16,16 @@ class PlayerProfile {
   public readonly unitIds: string[] = [...DEFAULT_UNIT_LOADOUT]
   public readonly moduleIds: string[] = [...DEFAULT_MODULE_LOADOUT]
   public readonly cargo: CargoHold
+  public hull = 0
+  public fuel = 0
 
   private activeShipId = DEFAULT_SHIP_ID
   private readonly owned = new Set<string>([DEFAULT_SHIP_ID])
 
   constructor() {
     this.cargo = new CargoHold(this.ship.stats.cargo)
+    this.hull = this.ship.stats.hull
+    this.fuel = this.ship.stats.fuel
   }
 
   public get shipId(): string {
@@ -40,6 +42,50 @@ class PlayerProfile {
 
   public canAfford(price: number): boolean {
     return this.credits >= price
+  }
+
+  public get maxHull(): number {
+    return this.ship.stats.hull
+  }
+
+  public get maxFuel(): number {
+    return this.ship.stats.fuel
+  }
+
+  /** Credits needed to restore the active hull to full. */
+  public get repairCost(): number {
+    const missing = this.maxHull - this.hull
+    return missing > 0 ? ((missing * HULL_REPAIR_COST) + 0.999) | 0 : 0
+  }
+
+  /** Credits needed to fill the active fuel tank. */
+  public get refuelCost(): number {
+    const missing = this.maxFuel - this.fuel
+    return missing > 0 ? ((missing * FUEL_COST) + 0.999) | 0 : 0
+  }
+
+  /** Keeps current hull/fuel in sync with the ship flying in space. */
+  public syncVitals(hull: number, fuel: number) {
+    this.hull = hull < 0 ? 0 : hull > this.maxHull ? this.maxHull : hull
+    this.fuel = fuel < 0 ? 0 : fuel > this.maxFuel ? this.maxFuel : fuel
+  }
+
+  /** Repairs the active hull to full. Returns credits spent, or 0 if unavailable. */
+  public repairHull(): number {
+    const cost = this.repairCost
+    if (cost <= 0 || this.credits < cost) return 0
+    this.credits -= cost
+    this.hull = this.maxHull
+    return cost
+  }
+
+  /** Refills the active fuel tank. Returns credits spent, or 0 if unavailable. */
+  public refuel(): number {
+    const cost = this.refuelCost
+    if (cost <= 0 || this.credits < cost) return 0
+    this.credits -= cost
+    this.fuel = this.maxFuel
+    return cost
   }
 
   public earn(credits: number): number {
@@ -81,8 +127,7 @@ class PlayerProfile {
 
     this.credits -= ship.price
     this.owned.add(shipId)
-    this.activeShipId = shipId
-    this.cargo.setCapacity(ship.stats.cargo)
+    this.activateShip(shipId)
     return 'bought'
   }
 
@@ -91,9 +136,18 @@ class PlayerProfile {
     const ship = SHIP_CATALOG[shipId]
     if (!ship || !this.owned.has(shipId)) return false
     if (this.cargo.used > ship.stats.cargo) return false
+    this.activateShip(shipId)
+    return true
+  }
+
+  private activateShip(shipId: string) {
+    if (this.activeShipId === shipId) return
+    const ship = SHIP_CATALOG[shipId]
+    if (!ship) return
     this.activeShipId = shipId
     this.cargo.setCapacity(ship.stats.cargo)
-    return true
+    this.hull = ship.stats.hull
+    this.fuel = ship.stats.fuel
   }
 }
 

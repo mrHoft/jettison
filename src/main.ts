@@ -15,7 +15,7 @@ import { log } from './service/log'
 import { gameState } from './state/state'
 
 /** Share of the boot progress bar owned by the Loader (the Renderer owns the rest). */
-const LOADER_WEIGHT = 0.75
+const LOADER_WEIGHT = 0.5
 
 const boot = async () => {
   const root = document.querySelector<HTMLDivElement>('#app')!
