@@ -12,6 +12,7 @@ export const COLOR = {
   orange80: 0xffd45c,
   gray30: 0x303030,
   red: 0xff6b6b,
+  green: 0x8bff9e,
   cerulean: 0x9fe8ff,
   ice: 0xd4e8ec
 }

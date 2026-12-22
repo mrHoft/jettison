@@ -123,6 +123,16 @@ class PlayerProfile {
     return consumption
   }
 
+  /** Total hull restored per second by fitted auto-repair modules. */
+  public get autoRepair(): number {
+    let repair = 0
+    for (const id of this.modules) {
+      const module = id ? MODULES[id] : null
+      if (module?.type === 'auto-repair') repair += module.value ?? 0
+    }
+    return repair
+  }
+
   /** Total weight of all fitted units and modules. */
   public get weight(): number {
     let weight = 0

@@ -21,8 +21,9 @@ Browser 2D space-miner game ("Jettison") built with Vite, TypeScript, and PixiJS
 - `tsconfig.json` has `noEmit`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `noUnusedLocals`, `noUnusedParameters`:
   - Use `import type` for type-only imports.
   - No constructor parameter properties, enums, or other non-erasable syntax.
-- Imports use extensionless relative paths and `~/...` for `src/...`.
-  - "backward imports" restricted.
+- Imports use extensionless paths and `~/...` for `src/...`; use the `paths` alias from `tsconfig.json` instead of parent-relative paths:
+  - "backward imports" restricted: `import { clamp } from '../utils/math'`
+  - right: `import { clamp } from '~/utils/math'`
 - Static files live in `public/`; `src/loader/texture.ts` references them as root paths (`/assets/...`).
 
 ## Architecture

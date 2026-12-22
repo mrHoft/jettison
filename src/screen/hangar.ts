@@ -19,12 +19,13 @@ import { formatCredits } from '~/ui/format'
 import { ScreenHeader } from '~/ui/header'
 import { IconButton } from '~/ui/iconButton'
 import { createLabel } from '~/ui/label'
+import { ShipStats } from '~/ui/shipStats'
 
 const MARGIN = 44
 const MENU_SIZE = 86
 const MENU_GAP = 10
 
-type PanelId = 'overview' | 'cargo' | 'ships' | 'units' | 'modules' | 'upgrades'
+type PanelId = 'cargo' | 'ships' | 'units' | 'modules' | 'upgrades'
 
 export class HangarScreen extends ScreenBase {
   protected readonly name = 'hangar'
@@ -38,7 +39,7 @@ export class HangarScreen extends ScreenBase {
     subtitleLetterSpacing: 2,
     subtitleGap: 30,
   })
-  private readonly stats = createLabel('', { size: 10, color: COLOR.c70, letterSpacing: 1, weight: 'bold' })
+  private readonly shipStats = new ShipStats()
   private readonly credits = new Credits()
 
   private readonly cargoButton = new IconButton({ alias: 'icon.cargo', label: 'Cargo', size: MENU_SIZE, onClick: () => this.select('cargo') })
@@ -73,7 +74,7 @@ export class HangarScreen extends ScreenBase {
     size: MENU_SIZE,
     onClick: () => gameState.set('menu'),
   })
-  private selected: PanelId = 'overview'
+  private selected: PanelId | null = null
   private viewWidth = 0
   private viewHeight = 0
 
@@ -100,7 +101,7 @@ export class HangarScreen extends ScreenBase {
       this.trade,
       this.equipment,
       this.upgradesPanel,
-      this.stats,
+      this.shipStats,
       this.launchButton,
       this.menuButton,
     )
@@ -108,6 +109,10 @@ export class HangarScreen extends ScreenBase {
 
   protected onMount() {
     this.refresh()
+  }
+
+  protected onUpdate(deltaMS: number) {
+    this.shipStats.update(deltaMS)
   }
 
   protected onLayout(width: number, height: number) {
@@ -129,6 +134,10 @@ export class HangarScreen extends ScreenBase {
     const y = height - MARGIN - MENU_SIZE / 2
     this.menuButton.position.set(width - MARGIN - MENU_SIZE / 2, y)
     this.launchButton.position.set(width - MARGIN - MENU_SIZE - 12 - MENU_SIZE / 2, y)
+
+    const statsMargin = MARGIN + MENU_SIZE * 2 + 12
+    this.shipStats.layout(Math.max(180, width - statsMargin * 2))
+    this.shipStats.position.set(width / 2, height - 54)
   }
 
   private layoutContent() {
@@ -159,8 +168,6 @@ export class HangarScreen extends ScreenBase {
       this.trade.position.set(Math.max(areaX, shiftX), panelY)
       this.trade.layout(width, panelHeight)
     }
-
-    this.stats.position.set(areaX, this.viewHeight - 100)
   }
 
   private select(id: PanelId) {
@@ -170,18 +177,7 @@ export class HangarScreen extends ScreenBase {
 
   private refresh() {
     const ship = profile.ship
-    const stats = profile.stats
-    this.stats.text = [
-      `HULL ${(profile.hull + 0.5) | 0}/${stats.hull}`,
-      `CARGO ${profile.cargo.used}/${profile.cargo.capacity}`,
-      `FUEL ${(profile.fuel + 0.5) | 0}/${stats.fuel}`,
-      `ENERGY ${stats.energy}`,
-      `THRUST ${stats.thrust}`,
-      `TURN ${stats.turn.toFixed(2)}`,
-      `GEN +${profile.energyGeneration}/s`,
-      `USE ${profile.energyConsumption}/s`,
-      `WT ${profile.weight}`,
-    ].join('   ')
+    this.updateShipStats()
     this.credits.setCredits(profile.credits)
     this.header.setSubtitle(`${world.dockTarget.kind === 'planet' ? 'Landed' : 'Docked'} · ${world.dockTarget.name}`)
 
@@ -192,6 +188,26 @@ export class HangarScreen extends ScreenBase {
     this.updateServiceButtons()
     this.refreshPanel()
     this.layoutContent()
+  }
+
+  private updateShipStats() {
+    const stats = profile.stats
+    this.shipStats.setValues({
+      fuel: profile.fuel,
+      fuelMax: stats.fuel,
+      hull: profile.hull,
+      hullMax: stats.hull,
+      thrust: stats.thrust,
+      turn: stats.turn,
+      autoRepair: profile.autoRepair,
+      energyGeneration: profile.energyGeneration,
+      energyConsumption: profile.energyConsumption,
+    }, false)
+    const cargo = profile.cargo
+    this.shipStats.setCargo(cargo.used, cargo.capacity, cargo.entries().map(stack => ({
+      size: stack.size,
+      color: stack.mineral.color,
+    })))
   }
 
   private updateMenuState() {
@@ -232,35 +248,13 @@ export class HangarScreen extends ScreenBase {
     const showUpgrades = this.selected === 'upgrades'
     this.equipment.visible = showEquipment
     this.upgradesPanel.visible = showUpgrades
-    this.trade.visible = !showUpgrades
+    this.trade.visible = this.selected !== null && !showUpgrades
 
     if (this.selected === 'cargo') this.showCargo()
     else if (this.selected === 'ships') this.showShips()
     else if (this.selected === 'units') this.showEquipment('unit')
     else if (this.selected === 'modules') this.showEquipment('module')
     else if (this.selected === 'upgrades') this.showUpgrades()
-    else this.showOverview()
-  }
-
-  private showOverview() {
-    const ship = profile.ship
-    const stats = profile.stats
-    this.trade.setHeader(ship.name, ship.description)
-    this.trade.setFooter(null)
-    this.trade.setMessage('Pick a menu entry on the left, or launch when ready.')
-    this.trade.setGoods([
-      { id: 'hull', title: 'Hull', subtitle: 'Structural integrity', meta: `${(profile.hull + 0.5) | 0}/${stats.hull} HP` },
-      { id: 'cargo', title: 'Cargo', subtitle: 'Bay capacity', meta: `${profile.cargo.capacity} units` },
-      { id: 'fuel', title: 'Fuel', subtitle: 'Tank capacity', meta: `${(profile.fuel + 0.5) | 0}/${stats.fuel}` },
-      { id: 'energy', title: 'Energy', subtitle: 'Battery capacity', meta: `${stats.energy}` },
-      { id: 'generation', title: 'Energy generation', subtitle: 'Generator output', meta: `+${profile.energyGeneration}/s` },
-      { id: 'consumption', title: 'Energy consumption', subtitle: 'All fitted systems running', meta: `${profile.energyConsumption}/s` },
-      { id: 'weight', title: 'Total weight', subtitle: 'Fitted units and modules', meta: `${profile.weight}` },
-      { id: 'thrust', title: 'Thrust', subtitle: 'Main engine acceleration', meta: `${stats.thrust}` },
-      { id: 'turn', title: 'Turn', subtitle: 'Rotation speed', meta: `${stats.turn.toFixed(2)} rad/s` },
-      { id: 'units', title: 'Units', subtitle: 'Active system slots', meta: `${stats.unitSlots}` },
-      { id: 'modules', title: 'Modules', subtitle: 'Passive system slots', meta: `${stats.moduleSlots}` },
-    ])
   }
 
   private showCargo() {
@@ -349,7 +343,7 @@ export class HangarScreen extends ScreenBase {
 
   private showUpgrades() {
     this.upgradesPanel.refresh()
-    this.upgradesPanel.setMessage("Spend credits to permanently raise this hull's base stats.")
+    this.upgradesPanel.setMessage("Spend credits to permanently raise current hull base stats.")
   }
 
   private notify(text: string, color = COLOR.c70) {

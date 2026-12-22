@@ -56,18 +56,32 @@
 - Build upgrade system (8-step progress bars for base stats).
 - Units/Modules and Upgrades hangar menus are active. `profile` owns stored equipment, slot-indexed loadouts (install/unequip/sell, loss on impact), per-hull 8-step upgrades (`src/data/upgrades.ts`), and derived energy generation, energy consumption and total weight (weight reduces thrust/turn). `EquipmentPanel` (`src/screen/equipment.ts`) renders `ship${n}_sketch` with slot markers from `getSlotAnchors()` plus stored gear; `UpgradesPanel` (`src/screen/upgrades.ts`) shows 8-segment progress bars and buy buttons. Generator units (`generator1`, `generator2`) feed `ShipBody`'s generator rate; the space ship rebuilds when loadout/upgrades change.
 
-## Task 9: UI/UX Implementation
-- Space HUD: Bottom arcs (Speed, Fuel, Hull, Energy), Cargo display, Auto-pilot button, Extractor readiness.
-- Hangar UI: Ship display, Left menu column, Top-right credits, Bottom stats.
-- Menus: Cargo (sell), Ships (buy/switch), Units/Modules (equip/sell), Upgrades (buy).
+## Task 9: UI/UX Implementation (done)
+- Space HUD:
+  - Sectioned bottom stats arcs (Speed, Fuel, Hull, Energy). Make new sections to appear in green (with delayed tint to normal color) and disappear (damage/consumption) in red.
+  - Cargo display (round rect with "capacity used" sections).
+  - Remove textual stats.
+- Hangar UI:
+  - Sectioned bottom stats arcs (reuse Space HUD components but show max values).
+  - Cargo display.
+  - Remove textual stats.
+- `src/ui/hud.ts` provides shared `ShipHud` / `StatArc` / `CargoGauge`: 12-section arcs for speed, fuel, hull and energy with a numeric readout under each arc (gains flash `COLOR.green` then settle to normal, losses flash `COLOR.red` before clearing), plus a rounded cargo bar sectioned by capacity and colored by mineral stacks. `SpaceScreen` feeds live ship/cargo values and moved the controls hint to the top. `src/ui/shipStats.ts` provides the separate Hangar `ShipStats` row in order engine, turn, fuel, cargo, hull, auto-repair, battery: square numeric stat badges, current fuel/hull arcs, cargo gauge, and a battery-style generator gauge (no icon) scaled by generation vs max energy consumption (red when consumption >= generation). Both screens dropped their textual stat readouts.
 
-## Task 10: Visuals, VFX & Audio
+## Task 10: Extractors overheat
+- Add extractors overheat logic.
+- Make Unit indicator: rounded square with icon. Public methods:
+  - setIcon(icon: string|null). Setting icon to null make indicator to flash red (once) to indicate a unit was lost.
+  - setHeat(value:number /* 0-1*/). Fills 0.5 opaque red background.
+- Create UnitStats component with vertically placed indicators of available unit slots (include empty ones).
+- Place UnitStats at the right side of Space HUD.
+
+## Task 11: Visuals, VFX & Audio
 - Implement VFX: Lidar circles, Extractor rays (`░▓█▓░` 'texture_ray'), Tractor dotted lines, damage masks.
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).
 - Add SFX (collisions, thrusters, extractors).
 - Use ToneService for UI sounds.
 
-## Task 11: Meta-Progression & Polish
+## Task 12: Meta-Progression & Polish
 - Implement death penalty (lose ship/unbanked cargo).
 - Add meta-progression (blueprints/rep for permanent unlocks).
 - Playtesting and balancing (fuel rates, mining yields, hazard damage).

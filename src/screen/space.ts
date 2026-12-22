@@ -23,6 +23,7 @@ import { clamp } from '../utils/math'
 import { ScreenBase } from './base'
 import { COLOR } from '../ui/const'
 import { ScreenHeader } from '../ui/header'
+import { ShipHud, SPEED_GAUGE_MULTIPLIER } from '../ui/shipHud'
 import { IconButton } from '../ui/iconButton'
 import { createLabel } from '../ui/label'
 
@@ -52,12 +53,6 @@ export class SpaceScreen extends ScreenBase {
   private readonly header = new ScreenHeader({
     title: 'Open Space',
     subtitle: 'Flight systems online',
-  })
-  private readonly status = createLabel('', {
-    size: 12,
-    color: COLOR.ice,
-    alpha: 0.85,
-    letterSpacing: 1,
   })
   private readonly alert = createLabel('', {
     size: 12,
@@ -97,9 +92,12 @@ export class SpaceScreen extends ScreenBase {
     size: MENU_SIZE,
     onClick: () => gameState.set('menu'),
   })
+  private readonly hud = new ShipHud()
   private viewWidth = 0
   private viewHeight = 0
   private alertTimer = 0
+  private cargoUsed = -1
+  private cargoCapacity = -1
 
   constructor() {
     super()
@@ -158,10 +156,10 @@ export class SpaceScreen extends ScreenBase {
       this.systemLayer,
       this.hazards,
       this.header,
-      this.status,
       this.alert,
       this.prompt,
       this.hint,
+      this.hud,
       this.autopilotButton,
       this.dockButton,
       this.menuButton,
@@ -172,6 +170,9 @@ export class SpaceScreen extends ScreenBase {
     if (profile.shipId !== this.shipId || profile.revision !== this.shipRevision) this.rebuildShip()
     this.ship.body.hull = profile.hull
     this.ship.body.fuel = profile.fuel
+    this.cargoUsed = -1
+    this.cargoCapacity = -1
+    this.updateHud(false)
     input.setEnabled(true)
   }
 
@@ -202,10 +203,12 @@ export class SpaceScreen extends ScreenBase {
     this.dockButton.position.set(width - MARGIN - MENU_SIZE - dockGap - MENU_SIZE / 2, buttonsY)
     this.autopilotButton.position.set(width - MARGIN - MENU_SIZE / 2, MARGIN + MENU_SIZE / 2)
     this.header.position.set(MARGIN, 36)
-    this.status.position.set(MARGIN, 82)
     this.alert.position.set(MARGIN, 104)
     this.prompt.position.set(width / 2, height - MARGIN - 82)
-    this.hint.position.set(MARGIN, height - 30)
+    this.hint.position.set(MARGIN, 126)
+    const hudMargin = MARGIN + MENU_SIZE * 2 + 12
+    this.hud.layout(Math.max(180, width - hudMargin * 2))
+    this.hud.position.set(width / 2, height - 54)
   }
 
   private initSystem() {
@@ -238,6 +241,7 @@ export class SpaceScreen extends ScreenBase {
 
   protected onUpdate(deltaMS: number) {
     const deltaSeconds = Math.min(deltaMS, 100) / 1000
+    this.hud.update(deltaMS)
     if (this.alertTimer > 0) {
       this.alertTimer -= deltaSeconds
       if (this.alertTimer <= 0) this.alert.text = ''
@@ -300,7 +304,7 @@ export class SpaceScreen extends ScreenBase {
     this.updateCamera()
     this.updatePrompts()
     this.drawBeams()
-    this.updateStatus()
+    this.updateHud()
   }
 
   /** Keeps the ship centered by moving the whole star system opposite its world position. */
@@ -410,29 +414,27 @@ export class SpaceScreen extends ScreenBase {
     }
   }
 
-  private updateStatus() {
+  private updateHud(animate = true) {
     const body = this.ship.body
+    const stats = body.stats
+    this.hud.setValues({
+      speed: body.speed,
+      speedMax: stats.thrust * SPEED_GAUGE_MULTIPLIER,
+      fuel: body.fuel,
+      fuelMax: stats.fuel,
+      hull: body.hull,
+      hullMax: stats.hull,
+      energy: body.energy,
+      energyMax: stats.energy,
+    }, animate)
     const cargo = body.cargo
-    const fuelState = body.hasFuel ? '' : '  NO FUEL'
-    const cargoState = cargo.remaining <= 0 ? ' FULL' : ''
-    const hazardState = this.hazards.isShowerActive
-      ? '  METEOR SHOWER'
-      : this.hazards.inRadiation
-        ? '  RADIATION'
-        : ''
-    const activity = this.extractor.active
-      ? '  MINING'
-      : this.tractor.active
-        ? '  TRACTOR'
-        : this.autopilot.active
-          ? '  AUTOPILOT'
-          : ''
-    this.status.text = [
-      `SPD ${Math.round(body.speed)}`,
-      `HULL ${Math.round(body.hull)}/${body.stats.hull}`,
-      `FUEL ${body.fuel.toFixed(0)}/${body.stats.fuel}`,
-      `ENERGY ${body.energy.toFixed(0)}/${body.stats.energy}`,
-      `CARGO ${cargo.used}/${cargo.capacity}`,
-    ].join('   ') + fuelState + cargoState + hazardState + activity
+    if (cargo.used !== this.cargoUsed || cargo.capacity !== this.cargoCapacity) {
+      this.cargoUsed = cargo.used
+      this.cargoCapacity = cargo.capacity
+      this.hud.setCargo(cargo.used, cargo.capacity, cargo.entries().map(stack => ({
+        size: stack.size,
+        color: stack.mineral.color,
+      })))
+    }
   }
 }
