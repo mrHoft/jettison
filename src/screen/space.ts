@@ -2,7 +2,6 @@ import { Container, Graphics } from 'pixi.js'
 
 import { SECTOR_KINDS } from '../data/sectors'
 import { SHIP_FRAME_SIZE } from '../data/ship.scheme'
-import { DEFAULT_SHIP_ID } from '../data/ships'
 import type { StarSystem } from '../data/types'
 import { AsteroidField } from '../game/asteroidField'
 import { Autopilot } from '../game/autopilot'
@@ -12,6 +11,7 @@ import { HazardSystem } from '../game/hazards'
 import { LocationSystem, type SpaceLocation } from '../game/locations'
 import { ModuleSystem } from '../game/modules'
 import { PlayerShip } from '../game/player'
+import { profile } from '../game/profile'
 import { DeepStarfield } from '../game/starfield'
 import { SystemStar } from '../game/star'
 import { generateStarSystem } from '../game/starSystem'
@@ -21,7 +21,9 @@ import { input } from '../input/input'
 import { gameState } from '../state/state'
 import { clamp } from '../utils/math'
 import { ScreenBase } from './base'
-import { Button, createLabel } from './ui'
+import { Button } from '../ui/button'
+import { COLOR } from '../ui/const'
+import { createLabel } from '../ui/label'
 
 const MARGIN = 44
 
@@ -35,39 +37,41 @@ export class SpaceScreen extends ScreenBase {
   private readonly hazards = new HazardSystem()
   private readonly autopilot = new Autopilot()
   private readonly beams = new Graphics()
-  private readonly ship: PlayerShip
-  private readonly extractor: ExtractorSystem
-  private readonly tractor: TractorSystem
-  private readonly modules: ModuleSystem
+  private readonly shipLayer = new Container()
+  private ship: PlayerShip
+  private extractor: ExtractorSystem
+  private tractor: TractorSystem
+  private modules: ModuleSystem
+  private shipId = ''
   private system: StarSystem | null = null
   private star: SystemStar | null = null
   private nearLocation: SpaceLocation | null = null
   private readonly header = createLabel('Open Space', {
     size: 11,
-    color: 0xec9c5d,
+    color: COLOR.orange60,
     letterSpacing: 5,
     weight: 'bold',
   })
   private readonly subtitle = createLabel('Flight systems online', {
     size: 13,
-    color: 0x90a0bb,
+    color: COLOR.c70,
     alpha: 0.75,
   })
   private readonly status = createLabel('', {
     size: 12,
-    color: 0xd4e8ec,
+    color: COLOR.ice,
     alpha: 0.85,
     letterSpacing: 1,
   })
   private readonly alert = createLabel('', {
     size: 12,
-    color: 0xff6b6b,
+    color: COLOR.red,
     alpha: 0.95,
     letterSpacing: 1,
   })
   private readonly prompt = createLabel('', {
     size: 12,
-    color: 0xffc26b,
+    color: COLOR.orange80,
     alpha: 0.95,
     letterSpacing: 2,
     weight: 'bold',
@@ -75,7 +79,7 @@ export class SpaceScreen extends ScreenBase {
   })
   private readonly hint = createLabel('W/↑ thrust · S/↓ brake · A/D or ←/→ turn · Space/pointer mine · hold pointer to steer', {
     size: 11,
-    color: 0x90a0bb,
+    color: COLOR.c70,
     alpha: 0.55,
     letterSpacing: 1,
   })
@@ -106,17 +110,45 @@ export class SpaceScreen extends ScreenBase {
 
   constructor() {
     super()
-    this.ship = new PlayerShip(DEFAULT_SHIP_ID)
+    this.shipLayer.label = 'player-ship'
+    this.ship = this.createShip()
     this.extractor = new ExtractorSystem(this.ship.units)
     this.tractor = new TractorSystem(this.ship.units)
     this.modules = new ModuleSystem(this.ship.modules)
+    this.shipId = profile.shipId
     this.dockButton.setEnabled(false)
     this.autopilotButton.setEnabled(false)
     this.systemLayer.label = 'star-system'
   }
 
+  private createShip(): PlayerShip {
+    const ship = new PlayerShip(profile.shipId, profile.unitIds, profile.moduleIds, profile.cargo)
+    this.shipLayer.addChild(ship)
+    return ship
+  }
+
+  private rebuildShip() {
+    const { x, y, angle } = this.ship.body
+    this.ship.removeFromParent()
+    this.ship.destroy({ children: true })
+    this.ship = this.createShip()
+    this.ship.body.x = x
+    this.ship.body.y = y
+    this.ship.body.angle = angle
+    this.ship.position.set(x, y)
+    this.ship.scale.set(this.shipScale())
+    this.extractor = new ExtractorSystem(this.ship.units)
+    this.tractor = new TractorSystem(this.ship.units)
+    this.modules = new ModuleSystem(this.ship.modules)
+    this.shipId = profile.shipId
+  }
+
+  private shipScale(): number {
+    return clamp(Math.min(this.viewWidth, this.viewHeight) / 1800, 0.25, 0.55)
+  }
+
   protected build(layer: Container) {
-    this.systemLayer.addChild(this.starLayer, this.locations, this.field, this.ship, this.beams)
+    this.systemLayer.addChild(this.starLayer, this.locations, this.field, this.shipLayer, this.beams)
     layer.addChild(
       this.stars,
       this.systemLayer,
@@ -134,6 +166,7 @@ export class SpaceScreen extends ScreenBase {
   }
 
   protected onMount() {
+    if (profile.shipId !== this.shipId) this.rebuildShip()
     input.setEnabled(true)
   }
 
@@ -351,11 +384,11 @@ export class SpaceScreen extends ScreenBase {
         this.beams
           .moveTo(start.x, start.y)
           .lineTo(target.x, target.y)
-          .stroke({ width: 2, color: 0xffc26b, alpha: 0.72 })
+          .stroke({ width: 2, color: COLOR.orange80, alpha: 0.72 })
       }
       this.beams
         .circle(target.x, target.y, target.radius + 4)
-        .stroke({ width: 1, color: 0xffc26b, alpha: 0.28 })
+        .stroke({ width: 1, color: COLOR.orange80, alpha: 0.28 })
     }
 
     const chunk = this.tractor.target
@@ -363,7 +396,7 @@ export class SpaceScreen extends ScreenBase {
       this.beams
         .moveTo(this.ship.body.x, this.ship.body.y)
         .lineTo(chunk.x, chunk.y)
-        .stroke({ width: 1.5, color: 0x9fe8ff, alpha: 0.6 })
+        .stroke({ width: 1.5, color: COLOR.cerulean, alpha: 0.6 })
     }
   }
 

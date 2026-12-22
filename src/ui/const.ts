@@ -1,0 +1,17 @@
+export const COLOR = {
+  c10: 0x080a10,
+  c20: 0x232b42,
+  c30: 0x2e354f,
+  c40: 0x4a5a7a,
+  c50: 0x677fa0,
+  c60: 0x677faa,
+  c70: 0x90a0bb,
+  c80: 0x90a0bb,
+  c90: 0xa2c2e0,
+  orange60: 0xec9c5d,
+  orange80: 0xffd45c,
+  gray30: 0x303030,
+  red: 0xff6b6b,
+  cerulean: 0x9fe8ff,
+  ice: 0xd4e8ec
+}

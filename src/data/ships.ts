@@ -88,3 +88,6 @@ export const SHIP_CATALOG: Record<string, Ship> = {
     price: 265000,
   },
 }
+
+/** Hulls offered for sale in hangar shipyards, in catalog order. */
+export const SHIP_STOCK: Ship[] = Object.values(SHIP_CATALOG)

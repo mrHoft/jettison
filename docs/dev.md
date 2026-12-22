@@ -30,7 +30,7 @@
 - Textures: planet01-12, satellite01-02, station01-08 (no station textures yet), star01-08 (no star textures yet).
 - Orbiting star system: `src/game/starSystem.ts` generates a central star (`star01-08`), 2-4 planets (`planet01-12`, 0-2 `satellite01-02` each), 1-2 asteroid belts and 1-2 orbital stations (`station01-08`) on orbits. `src/game/star.ts` renders the central star; `src/game/locations.ts` orbits planets/satellites/stations around the system center; `src/game/asteroidField.ts` places small (1/5 scale) asteroids in orbiting belts; `src/game/starfield.ts` renders dot-only background stars with slow parallax opposite the ship's flight. Space camera is centered on the ship (ship stays in screen center; the star system layer moves opposite its world position). Habitable planets are landable, stations dockable; both trigger proximity prompts and dock/land directly into the hangar. Auto-pilot flies to the nearest habitable planet or station.
 
-## Task 6: Hangar menu & Economy
+## Task 6: Hangar menu & Economy (done)
 - Hangar UI: Left menu column (cargo, ship, unit, module, upgrade, repair, fuel 64x64 icon buttons ).
 - Implement economy (credits) by adding icon.credit and player credits value at the top-right corner of hangar UI.
 - Implement reusable buy/sell interface.
@@ -38,6 +38,8 @@
 - Use "sell" interface to make "cargo" button active.
 - Set up "ship" stock.
 - Use "buy" interface to make "ship" button active.
+- Hangar: left column of 64x64 `IconButton`s (cargo and ships active; unit/module/upgrade/repair/fuel disabled until later tasks), credits with `icon.credits` top-right, ship overview panel, shared `TradePanel` (`src/screen/panel.ts`) for sell/buy lists, cargo sell (per stack + sell all) using `MINERALS` values, and 12-ship stock with prices in `SHIP_CATALOG` (buy/select).
+- `src/game/profile.ts` holds player credits, owned ships, active ship and the shared `CargoHold`; the space screen rebuilds its `PlayerShip` when the active hull changes, so mining cargo persists into the hangar for selling.
 
 ## Task 7: Ship Customization
 - Implement Unit/Module equipping (use 'ship_scheme' texture), energy routing, and stat calculations.

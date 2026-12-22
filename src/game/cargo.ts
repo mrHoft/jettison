@@ -13,11 +13,20 @@ export interface CargoStack {
 
 /** Cargo bay contents with space measured in mineral `size` units. */
 export class CargoHold {
-  public readonly capacity: number
+  private _capacity: number
   private readonly items = new Map<string, number>()
 
   constructor(capacity: number) {
-    this.capacity = Math.max(0, capacity)
+    this._capacity = Math.max(0, capacity)
+  }
+
+  public get capacity(): number {
+    return this._capacity
+  }
+
+  /** Changes bay size, e.g. when the player switches to another hull. */
+  public setCapacity(capacity: number) {
+    this._capacity = Math.max(0, capacity)
   }
 
   public get used(): number {

@@ -3,7 +3,10 @@ import type { Container } from 'pixi.js'
 import { world } from '../game/world'
 import { gameState } from '../state/state'
 import { ScreenBase } from './base'
-import { Backdrop, Button, createLabel } from './ui'
+import { Backdrop } from '../ui/backdrop'
+import { Button } from '../ui/button'
+import { COLOR } from '../ui/const'
+import { createLabel } from '../ui/label'
 
 const MARGIN = 44
 
@@ -12,7 +15,7 @@ export class DockingScreen extends ScreenBase {
   private readonly backdrop = new Backdrop('hangar_empty', 0.25)
   private readonly header = createLabel('Docked', {
     size: 11,
-    color: 0xec9c5d,
+    color: COLOR.orange60,
     letterSpacing: 5,
     weight: 'bold',
   })
@@ -24,7 +27,7 @@ export class DockingScreen extends ScreenBase {
   })
   private readonly stationInfo = createLabel('Docking Bay 04 · Systems nominal', {
     size: 13,
-    color: 0xa2c2e0,
+    color: COLOR.c90,
     alpha: 0.9,
   })
   private readonly hangarButton = new Button({

@@ -2,7 +2,10 @@ import type { Container } from 'pixi.js'
 
 import { gameState } from '../state/state'
 import { ScreenBase } from './base'
-import { Backdrop, Button, createLabel } from './ui'
+import { Backdrop } from '../ui/backdrop'
+import { Button } from '../ui/button'
+import { COLOR } from '../ui/const'
+import { createLabel } from '../ui/label'
 
 export class MenuScreen extends ScreenBase {
   protected readonly name = 'menu'
@@ -16,7 +19,7 @@ export class MenuScreen extends ScreenBase {
   })
   private readonly subtitle = createLabel('Space Jet Miner', {
     size: 13,
-    color: 0xa2c2e0,
+    color: COLOR.c90,
     letterSpacing: 9,
     anchor: 0.5,
   })
@@ -30,7 +33,7 @@ export class MenuScreen extends ScreenBase {
   })
   private readonly footer = createLabel('Prototype · Phase 1', {
     size: 10,
-    color: 0x90a0bb,
+    color: COLOR.c70,
     alpha: 0.55,
     letterSpacing: 4,
     anchor: 0.5,

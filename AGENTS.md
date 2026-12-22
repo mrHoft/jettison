@@ -12,7 +12,7 @@ Browser 2D space-miner game ("Jettison") built with Vite, TypeScript, and PixiJS
 
 - `src/main.ts` boots the game: DOM loading overlay (`src/screen/loading.ts`), Pixi `Application`, `loader.load()`, then `Renderer.init()` (it can use loaded assets); it then registers the state screens and fades the overlay out onto the Menu screen. Renderer's top-level texture monkey-patches are active at import time, before any boot step.
 - `src/state/state.ts` — `gameState` singleton (`boot | menu | hangar | space | docking`), `set()`, `onChange()`.
-- `src/screen/` — `ScreenManager` swaps a `Screen` (`base.ts`/`types.ts`) per state; `menu.ts`, `hangar.ts`, `space.ts`, `docking.ts` are minimal previews with buttons; `ui.ts` has shared `Button`, `Backdrop`, `Starfield` helpers. Screens are built once and kept alive between switches.
+- `src/screen/` — `ScreenManager` swaps a `Screen` (`base.ts`/`types.ts`) per state; `menu.ts`, `hangar.ts`, `space.ts`, `docking.ts` are minimal previews with buttons; `ui.ts` has shared `Button`, `Backdrop` helpers. Screens are built once and kept alive between switches.
 - `src/data/` — core types (`types.ts`) and catalogs: `ships.ts`, `units.ts`, `modules.ts`, `minerals.ts`, `sectors.ts`. `DEFAULT_SHIP_ID` is `ship01`; ship ids match `ship.scheme.ts` and `ships_set` frames.
 - Hangar backgrounds are loaded in `src/loader/texture.ts` as `hangar_empty` and `hangar_ship01`.
 
@@ -22,6 +22,7 @@ Browser 2D space-miner game ("Jettison") built with Vite, TypeScript, and PixiJS
   - Use `import type` for type-only imports.
   - No constructor parameter properties, enums, or other non-erasable syntax.
 - Imports use extensionless relative paths and `~/...` for `src/...`.
+  - "backward imports" restricted.
 - Static files live in `public/`; `src/loader/texture.ts` references them as root paths (`/assets/...`).
 
 ## Architecture
@@ -46,5 +47,5 @@ Browser 2D space-miner game ("Jettison") built with Vite, TypeScript, and PixiJS
 - Do not perform `npm run build` verification.
 - Do not perform visual verification with `npm run dev`.
 - Avoid using Math library and division operations. Prefer to bitwise operations.
-- Do not use "backward imports": use direct imports with path starting from "~/" instead.
 - Use Classes instead of modules with functions.
+- Use unified color palette (src/ui/const.ts COLOR) for UI colors (except 0xffffff).

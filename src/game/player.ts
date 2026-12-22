@@ -33,11 +33,12 @@ export class PlayerShip extends Container {
     shipId = DEFAULT_SHIP_ID,
     unitIds: string[] = DEFAULT_UNIT_LOADOUT,
     moduleIds: string[] = DEFAULT_MODULE_LOADOUT,
+    cargo?: CargoHold,
   ) {
     super()
     const ship = SHIP_CATALOG[shipId] ?? SHIP_CATALOG[DEFAULT_SHIP_ID]
     this.scheme = getShipScheme(ship.id)
-    this.body = new ShipBody({ stats: ship.stats })
+    this.body = new ShipBody({ stats: ship.stats, cargo })
     this.units = []
     unitIds.forEach((id, slot) => {
       const unit = UNITS[id]
