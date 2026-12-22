@@ -1,16 +1,16 @@
 import { Container } from 'pixi.js'
 
-import { anchorToLocal, getShipScheme, type AnchorPoint, type ShipScheme } from '../data/ship.scheme'
+import { anchorToLocal, getShipScheme, getSlotAnchors, type AnchorPoint, type ShipScheme } from '../data/ship.scheme'
 import { DEFAULT_SHIP_ID, SHIP_CATALOG } from '../data/ships'
-import type { Module, Unit } from '../data/types'
+import type { Module, ShipStats, Unit } from '../data/types'
 import { MODULES } from '../data/modules'
 import { UNITS } from '../data/units'
 import type { ControlState } from '../input/input'
 import type { CargoHold } from './cargo'
-import { ShipBody, type FlightControls } from './flight'
+import { ShipBody, type FlightControls, type FlightTuning } from './flight'
 import { ShipView } from './shipView'
 
-/** Starter loadout used until equipment management is implemented. */
+/** Starter loadout used for a fresh profile. */
 export const DEFAULT_UNIT_LOADOUT = ['extractor1', 'tractor1']
 export const DEFAULT_MODULE_LOADOUT = ['auto_repair1']
 
@@ -25,22 +25,27 @@ export class PlayerShip extends Container {
   public readonly scheme: ShipScheme
   public readonly units: Unit[]
   public readonly modules: Module[]
-  /** Ship-scheme slot index for each entry in `units`, kept parallel as units are destroyed. */
+  /** Slot indices for each entry in `units`, kept parallel as units are destroyed. */
   private readonly unitSlots: number[] = []
+  private readonly unitAnchors: AnchorPoint[]
   private readonly view: ShipView
 
   constructor(
     shipId = DEFAULT_SHIP_ID,
-    unitIds: string[] = DEFAULT_UNIT_LOADOUT,
-    moduleIds: string[] = DEFAULT_MODULE_LOADOUT,
+    unitIds: readonly (string | null)[] = DEFAULT_UNIT_LOADOUT,
+    moduleIds: readonly (string | null)[] = DEFAULT_MODULE_LOADOUT,
     cargo?: CargoHold,
+    stats?: ShipStats,
+    tuning?: Partial<FlightTuning>,
   ) {
     super()
     const ship = SHIP_CATALOG[shipId] ?? SHIP_CATALOG[DEFAULT_SHIP_ID]
     this.scheme = getShipScheme(ship.id)
-    this.body = new ShipBody({ stats: ship.stats, cargo })
+    this.body = new ShipBody({ stats: stats ?? ship.stats, tuning, cargo })
+    this.unitAnchors = getSlotAnchors(ship.id, 'units', unitIds.length)
     this.units = []
     unitIds.forEach((id, slot) => {
+      if (!id) return
       const unit = UNITS[id]
       if (!unit) return
       this.units.push(unit)
@@ -48,6 +53,7 @@ export class PlayerShip extends Container {
     })
     this.modules = []
     for (const id of moduleIds) {
+      if (!id) continue
       const module = MODULES[id]
       if (module) this.modules.push(module)
     }
@@ -78,7 +84,7 @@ export class PlayerShip extends Container {
 
     const destroyed: Unit[] = []
     for (let i = this.unitSlots.length - 1; i >= 0; i -= 1) {
-      const anchor = this.scheme.units[this.unitSlots[i]]
+      const anchor = this.unitAnchors[this.unitSlots[i]]
       if (!anchor) continue
       const local = anchorToLocal(anchor)
       const alignment = local.x * localX + local.y * localY

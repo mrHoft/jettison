@@ -30,7 +30,7 @@ export interface Ship {
   price: number
 }
 
-export type UnitType = 'extractor' | 'tractor' | 'thruster' | 'shield'
+export type UnitType = 'extractor' | 'tractor' | 'thruster' | 'shield' | 'generator'
 
 /** Active ship system, consumes energy while powered. */
 export interface Unit {
@@ -40,11 +40,14 @@ export interface Unit {
   description: string
   /** Energy drain per second while active. */
   energy: number
+  /** Component weight used in the ship loadout calculations. */
+  weight: number
   /** Effect radius in px (extractor, tractor). */
   range?: number
   /**
    * Effect strength: yield in mass/s (extractor), pull force in px/s² (tractor),
-   * added thrust in px/s² (thruster), absorbed damage per second (shield).
+   * added thrust in px/s² (thruster), absorbed damage per second (shield),
+   * energy generated per second (generator).
    */
   power?: number
   price: number
@@ -60,6 +63,8 @@ export interface Module {
   description: string
   /** Energy drain per second while powered. */
   energy: number
+  /** Component weight used in the ship loadout calculations. */
+  weight: number
   /** Effect strength: hull/s (auto-repair), range bonus fraction (amplifier), tier (scanner, lidar). */
   value?: number
   price: number

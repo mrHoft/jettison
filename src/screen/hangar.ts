@@ -1,11 +1,17 @@
 import { Container, type Application } from 'pixi.js'
 
+import { MODULES } from '~/data/modules'
 import { SHIP_CATALOG, SHIP_STOCK } from '~/data/ships'
-import { profile } from '~/game/profile'
+import type { Module, Unit } from '~/data/types'
+import { UNITS } from '~/data/units'
+import { UPGRADES, UPGRADE_STEPS, type UpgradeStat } from '~/data/upgrades'
+import { profile, type EquipmentKind } from '~/game/profile'
 import { world } from '~/game/world'
 import { gameState } from '~/state/state'
 import { ScreenBase } from './base'
+import { EquipmentPanel } from './equipment'
 import { TradePanel, type TradeRow } from './trade'
+import { UpgradesPanel } from './upgrades'
 import { Backdrop } from '~/ui/backdrop'
 import { COLOR } from '~/ui/const'
 import { Credits } from '~/ui/credits'
@@ -18,7 +24,7 @@ const MARGIN = 44
 const MENU_SIZE = 86
 const MENU_GAP = 10
 
-type PanelId = 'overview' | 'cargo' | 'ships'
+type PanelId = 'overview' | 'cargo' | 'ships' | 'units' | 'modules' | 'upgrades'
 
 export class HangarScreen extends ScreenBase {
   protected readonly name = 'hangar'
@@ -37,9 +43,9 @@ export class HangarScreen extends ScreenBase {
 
   private readonly cargoButton = new IconButton({ alias: 'icon.cargo', label: 'Cargo', size: MENU_SIZE, onClick: () => this.select('cargo') })
   private readonly shipButton = new IconButton({ alias: 'icon.ship', label: 'Ships', size: MENU_SIZE, onClick: () => this.select('ships') })
-  private readonly unitButton = new IconButton({ alias: 'icon.unit', label: 'Units', size: MENU_SIZE, onClick: () => { } })
-  private readonly moduleButton = new IconButton({ alias: 'icon.module', label: 'Modules', size: MENU_SIZE, onClick: () => { } })
-  private readonly upgradeButton = new IconButton({ alias: 'icon.upgrade', label: 'Upgrades', size: MENU_SIZE, onClick: () => { } })
+  private readonly unitButton = new IconButton({ alias: 'icon.unit', label: 'Units', size: MENU_SIZE, onClick: () => this.select('units') })
+  private readonly moduleButton = new IconButton({ alias: 'icon.module', label: 'Modules', size: MENU_SIZE, onClick: () => this.select('modules') })
+  private readonly upgradeButton = new IconButton({ alias: 'icon.upgrade', label: 'Upgrades', size: MENU_SIZE, onClick: () => this.select('upgrades') })
   private readonly repairButton = new IconButton({ alias: 'icon.repair', label: 'Repair', size: MENU_SIZE, onClick: () => this.repair() })
   private readonly fuelButton = new IconButton({ alias: 'icon.fuel', label: 'Fuel', size: MENU_SIZE, onClick: () => this.refuel() })
   private readonly menuButtons = [
@@ -53,6 +59,8 @@ export class HangarScreen extends ScreenBase {
   ]
   private readonly menu = new Container()
   private readonly trade: TradePanel
+  private readonly equipment: EquipmentPanel
+  private readonly upgradesPanel: UpgradesPanel
   private readonly launchButton = new IconButton({
     alias: 'icon.launch',
     label: 'Launch',
@@ -72,9 +80,14 @@ export class HangarScreen extends ScreenBase {
   constructor(app: Application) {
     super()
     this.trade = new TradePanel(app)
-    this.unitButton.setEnabled(false)
-    this.moduleButton.setEnabled(false)
-    this.upgradeButton.setEnabled(false)
+    this.equipment = new EquipmentPanel(app, {
+      onSlot: (kind, slot) => this.handleSlot(kind, slot),
+      onEquip: (kind, id) => this.handleEquip(kind, id),
+      onSell: (kind, id) => this.handleSell(kind, id),
+    })
+    this.upgradesPanel = new UpgradesPanel(app, stat => this.handleUpgrade(stat))
+    this.equipment.visible = false
+    this.upgradesPanel.visible = false
   }
 
   protected build(layer: Container) {
@@ -85,6 +98,8 @@ export class HangarScreen extends ScreenBase {
       this.credits,
       this.menu,
       this.trade,
+      this.equipment,
+      this.upgradesPanel,
       this.stats,
       this.launchButton,
       this.menuButton,
@@ -109,18 +124,43 @@ export class HangarScreen extends ScreenBase {
     this.menu.position.set(MARGIN + MENU_SIZE / 2, menuTop + MENU_SIZE / 2)
     this.menuButtons.forEach((button, index) => { button.position.set(0, index * (MENU_SIZE + MENU_GAP)) })
 
-    const panelWidth = Math.min(480, width - MARGIN - MENU_SIZE - 28)
-    const panelX = (width - panelWidth) >> 1
-    const panelY = 132
-    const panelHeight = Math.max(260, height - panelY - 118)
-    this.trade.position.set(panelX, panelY)
-    this.trade.layout(panelWidth, panelHeight)
-
-    this.stats.position.set(panelX, height - 100)
+    this.layoutContent()
 
     const y = height - MARGIN - MENU_SIZE / 2
     this.menuButton.position.set(width - MARGIN - MENU_SIZE / 2, y)
     this.launchButton.position.set(width - MARGIN - MENU_SIZE - 12 - MENU_SIZE / 2, y)
+  }
+
+  private layoutContent() {
+    if (this.viewWidth <= 0 || this.viewHeight <= 0) return
+    const areaX = MARGIN + MENU_SIZE + 28
+    const areaWidth = this.viewWidth - areaX - MARGIN
+    const panelY = 132
+    const panelHeight = Math.max(260, this.viewHeight - panelY - 118)
+
+    if (this.selected === 'units' || this.selected === 'modules') {
+      const panelsGap = 12
+      const leftWidth = Math.min(320, ((areaWidth * 0.42) | 0))
+      const rightWidth = Math.min(480, areaWidth - leftWidth - panelsGap)
+      const totalWidth = leftWidth + rightWidth + panelsGap
+      const shiftX = (this.viewWidth - totalWidth) >> 1
+      this.equipment.position.set(Math.max(areaX, shiftX), panelY)
+      this.equipment.layout(leftWidth, panelHeight)
+      this.trade.position.set(Math.max(areaX, leftWidth + shiftX + panelsGap), panelY)
+      this.trade.layout(rightWidth, panelHeight)
+    } else if (this.selected === 'upgrades') {
+      const width = Math.min(480, areaWidth)
+      const shiftX = (this.viewWidth - width) >> 1
+      this.upgradesPanel.position.set(Math.max(areaX, shiftX), panelY)
+      this.upgradesPanel.layout(width, panelHeight)
+    } else {
+      const width = Math.min(480, areaWidth)
+      const shiftX = (this.viewWidth - width) >> 1
+      this.trade.position.set(Math.max(areaX, shiftX), panelY)
+      this.trade.layout(width, panelHeight)
+    }
+
+    this.stats.position.set(areaX, this.viewHeight - 100)
   }
 
   private select(id: PanelId) {
@@ -130,13 +170,17 @@ export class HangarScreen extends ScreenBase {
 
   private refresh() {
     const ship = profile.ship
+    const stats = profile.stats
     this.stats.text = [
-      `HULL ${(profile.hull + 0.5) | 0}/${ship.stats.hull}`,
+      `HULL ${(profile.hull + 0.5) | 0}/${stats.hull}`,
       `CARGO ${profile.cargo.used}/${profile.cargo.capacity}`,
-      `FUEL ${(profile.fuel + 0.5) | 0}/${ship.stats.fuel}`,
-      `ENERGY ${ship.stats.energy}`,
-      `THRUST ${ship.stats.thrust}`,
-      `TURN ${ship.stats.turn}`,
+      `FUEL ${(profile.fuel + 0.5) | 0}/${stats.fuel}`,
+      `ENERGY ${stats.energy}`,
+      `THRUST ${stats.thrust}`,
+      `TURN ${stats.turn.toFixed(2)}`,
+      `GEN +${profile.energyGeneration}/s`,
+      `USE ${profile.energyConsumption}/s`,
+      `WT ${profile.weight}`,
     ].join('   ')
     this.credits.setCredits(profile.credits)
     this.header.setSubtitle(`${world.dockTarget.kind === 'planet' ? 'Landed' : 'Docked'} · ${world.dockTarget.name}`)
@@ -147,57 +191,75 @@ export class HangarScreen extends ScreenBase {
     this.updateMenuState()
     this.updateServiceButtons()
     this.refreshPanel()
+    this.layoutContent()
   }
 
   private updateMenuState() {
     this.cargoButton.setActive(this.selected === 'cargo')
     this.shipButton.setActive(this.selected === 'ships')
+    this.unitButton.setActive(this.selected === 'units')
+    this.moduleButton.setActive(this.selected === 'modules')
+    this.upgradeButton.setActive(this.selected === 'upgrades')
   }
 
   private updateServiceButtons() {
     const repairCost = profile.repairCost
     const refuelCost = profile.refuelCost
-    this.repairButton.setLabel(this.serviceLabel('Repair', repairCost))
-    this.fuelButton.setLabel(this.serviceLabel('Fuel', refuelCost))
+    this.cargoButton.setLabel(this.menuButtonLabel('Cargo', `${profile.cargo.used}/${profile.cargo.capacity}`))
+    this.repairButton.setLabel(this.menuButtonLabel('Repair', `${formatCredits(repairCost)} cr`))
+    this.fuelButton.setLabel(this.menuButtonLabel('Fuel', `${formatCredits(refuelCost)} cr`))
     this.repairButton.setEnabled(repairCost > 0 && profile.canAfford(repairCost))
     this.fuelButton.setEnabled(refuelCost > 0 && profile.canAfford(refuelCost))
   }
 
-  private serviceLabel(title: string, cost: number): Container {
+  private menuButtonLabel(title: string, value: string): Container {
     const container = new Container()
     const label = createLabel(title.toUpperCase(), { size: 10, color: COLOR.ice, letterSpacing: 1, weight: 'bold' })
-    const price = createLabel(`${formatCredits(cost)} cr`, { size: 10, color: COLOR.orange80, weight: 'bold' })
+    const valueLabel = createLabel(value, { size: 10, color: COLOR.orange80, weight: 'bold' })
     label.anchor.set(0, 0.5)
-    price.anchor.set(0, 0.5)
+    valueLabel.anchor.set(0, 0.5)
     const gap = 6
-    const total = label.width + gap + price.width
+    const total = label.width + gap + valueLabel.width
     const left = -(total * 0.5)
     label.position.set(left, 0)
-    price.position.set(left + label.width + gap, 0)
-    container.addChild(label, price)
+    valueLabel.position.set(left + label.width + gap, 0)
+    container.addChild(label, valueLabel)
     return container
   }
 
   private refreshPanel() {
+    const showEquipment = this.selected === 'units' || this.selected === 'modules'
+    const showUpgrades = this.selected === 'upgrades'
+    this.equipment.visible = showEquipment
+    this.upgradesPanel.visible = showUpgrades
+    this.trade.visible = !showUpgrades
+
     if (this.selected === 'cargo') this.showCargo()
     else if (this.selected === 'ships') this.showShips()
+    else if (this.selected === 'units') this.showEquipment('unit')
+    else if (this.selected === 'modules') this.showEquipment('module')
+    else if (this.selected === 'upgrades') this.showUpgrades()
     else this.showOverview()
   }
 
   private showOverview() {
     const ship = profile.ship
+    const stats = profile.stats
     this.trade.setHeader(ship.name, ship.description)
     this.trade.setFooter(null)
     this.trade.setMessage('Pick a menu entry on the left, or launch when ready.')
     this.trade.setGoods([
-      { id: 'hull', title: 'Hull', subtitle: 'Structural integrity', meta: `${(profile.hull + 0.5) | 0}/${ship.stats.hull} HP` },
+      { id: 'hull', title: 'Hull', subtitle: 'Structural integrity', meta: `${(profile.hull + 0.5) | 0}/${stats.hull} HP` },
       { id: 'cargo', title: 'Cargo', subtitle: 'Bay capacity', meta: `${profile.cargo.capacity} units` },
-      { id: 'fuel', title: 'Fuel', subtitle: 'Tank capacity', meta: `${(profile.fuel + 0.5) | 0}/${ship.stats.fuel}` },
-      { id: 'energy', title: 'Energy', subtitle: 'Battery capacity', meta: `${ship.stats.energy}` },
-      { id: 'thrust', title: 'Thrust', subtitle: 'Main engine acceleration', meta: `${ship.stats.thrust}` },
-      { id: 'turn', title: 'Turn', subtitle: 'Rotation speed', meta: `${ship.stats.turn} rad/s` },
-      { id: 'units', title: 'Units', subtitle: 'Active system slots', meta: `${ship.stats.unitSlots}` },
-      { id: 'modules', title: 'Modules', subtitle: 'Passive system slots', meta: `${ship.stats.moduleSlots}` },
+      { id: 'fuel', title: 'Fuel', subtitle: 'Tank capacity', meta: `${(profile.fuel + 0.5) | 0}/${stats.fuel}` },
+      { id: 'energy', title: 'Energy', subtitle: 'Battery capacity', meta: `${stats.energy}` },
+      { id: 'generation', title: 'Energy generation', subtitle: 'Generator output', meta: `+${profile.energyGeneration}/s` },
+      { id: 'consumption', title: 'Energy consumption', subtitle: 'All fitted systems running', meta: `${profile.energyConsumption}/s` },
+      { id: 'weight', title: 'Total weight', subtitle: 'Fitted units and modules', meta: `${profile.weight}` },
+      { id: 'thrust', title: 'Thrust', subtitle: 'Main engine acceleration', meta: `${stats.thrust}` },
+      { id: 'turn', title: 'Turn', subtitle: 'Rotation speed', meta: `${stats.turn.toFixed(2)} rad/s` },
+      { id: 'units', title: 'Units', subtitle: 'Active system slots', meta: `${stats.unitSlots}` },
+      { id: 'modules', title: 'Modules', subtitle: 'Passive system slots', meta: `${stats.moduleSlots}` },
     ])
   }
 
@@ -229,11 +291,12 @@ export class HangarScreen extends ScreenBase {
     this.trade.setGoods(SHIP_STOCK.map<TradeRow>(ship => {
       const active = profile.shipId === ship.id
       const owned = profile.isOwned(ship.id)
+      const stats = profile.getStatsFor(ship.id)
       return {
         id: ship.id,
         thumb: ship.id,
         title: ship.name,
-        subtitle: `${ship.stats.hull} hull · ${ship.stats.cargo} cargo · ${ship.stats.unitSlots}U ${ship.stats.moduleSlots}M`,
+        subtitle: `${stats.hull} hull · ${stats.cargo} cargo · ${stats.unitSlots}U ${stats.moduleSlots}M`,
         meta: active ? 'Current ship' : owned ? 'Owned' : `${formatCredits(ship.price)} cr`,
         action: active ? 'Active' : owned ? 'Select' : 'Buy',
         actionEnabled: !active && (owned || profile.canAfford(ship.price)),
@@ -242,11 +305,63 @@ export class HangarScreen extends ScreenBase {
     }))
   }
 
+  private showEquipment(kind: EquipmentKind) {
+    this.equipment.setKind(kind)
+    const isUnit = kind === 'unit'
+    this.trade.setHeader(
+      isUnit ? 'Units' : 'Modules',
+      `${formatCredits(profile.credits)} credits · ${profile.storedTotal(kind)} stored`,
+    )
+    this.trade.setFooter(null)
+    this.trade.setMessage('Buy equipment, then install it from storage or click an empty slot on the sketch.')
+    if (isUnit) {
+      this.trade.setGoods(Object.values(UNITS).map(unit => this.equipmentRow('unit', unit)))
+    } else {
+      this.trade.setGoods(Object.values(MODULES).map(module => this.equipmentRow('module', module)))
+    }
+  }
+
+  private equipmentRow(kind: EquipmentKind, item: Unit | Module): TradeRow {
+    return {
+      id: item.id,
+      thumb: kind === 'unit' ? 'icon.unit' : 'icon.module',
+      title: item.name,
+      subtitle: this.equipmentSubtitle(kind, item),
+      meta: `${formatCredits(item.price)} cr`,
+      action: 'Buy',
+      actionEnabled: profile.canAfford(item.price),
+      onAction: () => this.buyEquipment(kind, item.id),
+    }
+  }
+
+  private equipmentSubtitle(kind: EquipmentKind, item: Unit | Module): string {
+    if (kind === 'module') {
+      const module = item as Module
+      const value = module.value !== undefined ? ` · V ${module.value}` : ''
+      return `${module.type} · ${module.energy}/s · WT ${module.weight}${value}`
+    }
+    const unit = item as Unit
+    const parts = [unit.type, `${unit.energy}/s`, `WT ${unit.weight}`]
+    if (unit.range !== undefined) parts.push(`${unit.range}px`)
+    if (unit.power !== undefined) parts.push(`P ${unit.power}`)
+    return parts.join(' · ')
+  }
+
+  private showUpgrades() {
+    this.upgradesPanel.refresh()
+    this.upgradesPanel.setMessage("Spend credits to permanently raise this hull's base stats.")
+  }
+
+  private notify(text: string, color = COLOR.c70) {
+    if (this.upgradesPanel.visible) this.upgradesPanel.setMessage(text, color)
+    else this.trade.setMessage(text, color)
+  }
+
   private repair() {
     const cost = profile.repairHull()
     this.refresh()
     if (cost > 0) {
-      this.trade.setMessage(`Hull repaired for ${formatCredits(cost)} cr.`, COLOR.cerulean)
+      this.notify(`Hull repaired for ${formatCredits(cost)} cr.`, COLOR.cerulean)
     }
   }
 
@@ -254,7 +369,7 @@ export class HangarScreen extends ScreenBase {
     const cost = profile.refuel()
     this.refresh()
     if (cost > 0) {
-      this.trade.setMessage(`Fuel tank refilled for ${formatCredits(cost)} cr.`, COLOR.cerulean)
+      this.notify(`Fuel tank refilled for ${formatCredits(cost)} cr.`, COLOR.cerulean)
     }
   }
 
@@ -263,16 +378,13 @@ export class HangarScreen extends ScreenBase {
     if (!stack) return
     const earned = profile.sell(mineralId, stack.amount)
     this.refresh()
-    this.trade.setMessage(
-      `Sold ${stack.mineral.name} ×${stack.amount} for ${formatCredits(earned)} cr.`,
-      COLOR.cerulean,
-    )
+    this.notify(`Sold ${stack.mineral.name} ×${stack.amount} for ${formatCredits(earned)} cr.`, COLOR.cerulean)
   }
 
   private sellAll() {
     const earned = profile.sellAll()
     this.refresh()
-    this.trade.setMessage(
+    this.notify(
       earned > 0 ? `Sold all cargo for ${formatCredits(earned)} cr.` : 'Cargo bay is empty.',
       earned > 0 ? COLOR.cerulean : COLOR.c70,
     )
@@ -284,14 +396,81 @@ export class HangarScreen extends ScreenBase {
     this.refresh()
     if (!ship) return
     if (result === 'poor') {
-      this.trade.setMessage('Not enough credits for this hull.', COLOR.red)
+      this.notify('Not enough credits for this hull.', COLOR.red)
     } else if (result === 'cargo') {
-      this.trade.setMessage('Cargo is too heavy for this hull. Sell some cargo first.', COLOR.red)
+      this.notify('Cargo is too heavy for this hull. Sell some cargo first.', COLOR.red)
     } else if (result === 'bought') {
-      this.trade.setMessage(`${ship.name} purchased and selected.`, COLOR.cerulean)
+      this.notify(`${ship.name} purchased and selected.`, COLOR.cerulean)
     } else if (result === 'selected') {
-      this.trade.setMessage(`${ship.name} selected.`, COLOR.cerulean)
+      this.notify(`${ship.name} selected.`, COLOR.cerulean)
     }
   }
 
+  private buyEquipment(kind: EquipmentKind, id: string) {
+    const item = kind === 'unit' ? UNITS[id] : MODULES[id]
+    const result = profile.buyEquipment(kind, id)
+    this.refresh()
+    if (result === 'poor') {
+      this.notify('Not enough credits for this item.', COLOR.red)
+    } else if (result === 'bought') {
+      this.notify(`${item?.name ?? id} purchased and stored.`, COLOR.cerulean)
+    }
+  }
+
+  private handleSlot(kind: EquipmentKind, slot: number) {
+    const current = profile.equipmentAt(kind, slot)
+    if (current) {
+      const removed = profile.unequip(kind, slot)
+      this.refresh()
+      if (removed) this.notify(`Uninstalled ${current.name} to storage.`, COLOR.cerulean)
+      return
+    }
+    const stored = profile.storedIds(kind)
+    if (stored.length === 0) {
+      this.notify(`No stored ${kind}s to install.`, COLOR.c70)
+      return
+    }
+    const id = stored[0]
+    if (profile.equip(kind, id, slot)) {
+      const item = kind === 'unit' ? UNITS[id] : MODULES[id]
+      this.refresh()
+      this.notify(`Installed ${item?.name ?? id}.`, COLOR.cerulean)
+    } else {
+      this.notify('Cannot install into this slot.', COLOR.red)
+    }
+  }
+
+  private handleEquip(kind: EquipmentKind, id: string) {
+    const item = kind === 'unit' ? UNITS[id] : MODULES[id]
+    if (!profile.equip(kind, id)) {
+      this.notify('No free slot. Unequip something first.', COLOR.red)
+      return
+    }
+    this.refresh()
+    this.notify(`Installed ${item?.name ?? id}.`, COLOR.cerulean)
+  }
+
+  private handleSell(kind: EquipmentKind, id: string) {
+    const item = kind === 'unit' ? UNITS[id] : MODULES[id]
+    const earned = profile.sellStored(kind, id)
+    this.refresh()
+    if (earned <= 0) {
+      this.notify('No stored item to sell.', COLOR.red)
+      return
+    }
+    this.notify(`Sold ${item?.name ?? id} for ${formatCredits(earned)} cr.`, COLOR.cerulean)
+  }
+
+  private handleUpgrade(stat: UpgradeStat) {
+    const def = UPGRADES[stat]
+    const result = profile.upgrade(stat)
+    this.refresh()
+    if (result === 'poor') {
+      this.notify(`Not enough credits for the ${def.label} upgrade.`, COLOR.red)
+    } else if (result === 'max') {
+      this.notify(`${def.label} is already at maximum level.`, COLOR.c70)
+    } else {
+      this.notify(`${def.label} upgraded to level ${profile.getUpgradeLevel(stat)}/${UPGRADE_STEPS}.`, COLOR.cerulean)
+    }
+  }
 }

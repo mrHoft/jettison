@@ -2,7 +2,7 @@
 export const STARTING_CREDITS = 2500
 
 /** Credits charged per point of hull repaired in the hangar. */
-export const HULL_REPAIR_COST = 15
+export const HULL_REPAIR_COST = 5
 
 /** Credits charged per unit of fuel refilled in the hangar. */
-export const FUEL_COST = 5
+export const FUEL_COST = 2

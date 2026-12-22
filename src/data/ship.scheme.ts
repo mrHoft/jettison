@@ -55,8 +55,35 @@ export const SHIPS: Record<string, ShipScheme> = {
 
 const FALLBACK_SCHEME = SHIPS.ship01
 
+/** Extra anchor points used when upgrades add slots beyond the base scheme. */
+const EXTRA_UNIT_ANCHORS: AnchorPoint[] = [
+  { x: 0.5, y: 0.14 }, { x: 0.24, y: 0.28 }, { x: 0.76, y: 0.28 },
+  { x: 0.2, y: 0.62 }, { x: 0.8, y: 0.62 }, { x: 0.32, y: 0.76 },
+  { x: 0.68, y: 0.76 }, { x: 0.5, y: 0.66 },
+]
+const EXTRA_MODULE_ANCHORS: AnchorPoint[] = [
+  { x: 0.3, y: 0.4 }, { x: 0.7, y: 0.4 }, { x: 0.5, y: 0.72 },
+  { x: 0.22, y: 0.75 }, { x: 0.78, y: 0.75 }, { x: 0.5, y: 0.24 },
+  { x: 0.34, y: 0.2 }, { x: 0.66, y: 0.2 },
+]
+
 export function getShipScheme(shipId: string): ShipScheme {
   return SHIPS[shipId] ?? FALLBACK_SCHEME
+}
+
+/**
+ * Returns the anchor points for a ship's slots. Base slots come straight from
+ * `SHIPS`; upgraded slots fall back to extra hull positions.
+ */
+export function getSlotAnchors(shipId: string, kind: 'units' | 'modules', count: number): AnchorPoint[] {
+  const scheme = getShipScheme(shipId)
+  const base = scheme[kind]
+  const anchors: AnchorPoint[] = []
+  for (let i = 0; i < count; i += 1) {
+    const extraIndex = i - base.length
+    anchors.push(base[i] ?? (kind === 'units' ? EXTRA_UNIT_ANCHORS : EXTRA_MODULE_ANCHORS)[extraIndex % 8] ?? { x: 0.5, y: 0.5 })
+  }
+  return anchors
 }
 
 /** Convert a normalized anchor (0..1) into local coordinates centered on the ship frame. */

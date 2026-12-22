@@ -49,11 +49,12 @@
 - Make repair and fuel buttons to repair/refuel in cost of credits.
 - `src/data/credits.ts` holds `STARTING_CREDITS`, `HULL_REPAIR_COST` and `FUEL_COST`; `profile` tracks current hull/fuel (synced with the space ship), computes full-repair/refill costs and exposes `repairHull()` / `refuel()`. Hangar repair/fuel buttons show a two-line label with the cost in `COLOR.orange80`, enable only when service is needed and affordable, and update stats after payment.
 
-## Task 8: Ship Customization
+## Task 8: Ship Customization (done)
 - Implement Unit/Module equipping (use `ship${n}_sketch` 200x200px texture).
 - Place slots on sketch depend of anchor points from SHIPS (src/data/ship.scheme.ts)
 - Implement stat calculations: energy generation, energy consumption, total weight.
 - Build upgrade system (8-step progress bars for base stats).
+- Units/Modules and Upgrades hangar menus are active. `profile` owns stored equipment, slot-indexed loadouts (install/unequip/sell, loss on impact), per-hull 8-step upgrades (`src/data/upgrades.ts`), and derived energy generation, energy consumption and total weight (weight reduces thrust/turn). `EquipmentPanel` (`src/screen/equipment.ts`) renders `ship${n}_sketch` with slot markers from `getSlotAnchors()` plus stored gear; `UpgradesPanel` (`src/screen/upgrades.ts`) shows 8-segment progress bars and buy buttons. Generator units (`generator1`, `generator2`) feed `ShipBody`'s generator rate; the space ship rebuilds when loadout/upgrades change.
 
 ## Task 9: UI/UX Implementation
 - Space HUD: Bottom arcs (Speed, Fuel, Hull, Energy), Cargo display, Auto-pilot button, Extractor readiness.

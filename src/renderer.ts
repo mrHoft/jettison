@@ -139,7 +139,6 @@ export class Renderer {
     container.addChild(sprite)
     this.app.renderer.render({ container, target: texture, clear: true })
     Assets.cache.set(`${name}_sketch`, texture)
-    texture.destroy()
     container.destroy({ children: true })
   }
 

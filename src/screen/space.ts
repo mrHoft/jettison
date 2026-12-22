@@ -45,6 +45,7 @@ export class SpaceScreen extends ScreenBase {
   private tractor: TractorSystem
   private modules: ModuleSystem
   private shipId = ''
+  private shipRevision = -1
   private system: StarSystem | null = null
   private star: SystemStar | null = null
   private nearLocation: SpaceLocation | null = null
@@ -108,13 +109,21 @@ export class SpaceScreen extends ScreenBase {
     this.tractor = new TractorSystem(this.ship.units)
     this.modules = new ModuleSystem(this.ship.modules)
     this.shipId = profile.shipId
+    this.shipRevision = profile.revision
     this.dockButton.setEnabled(false)
     this.autopilotButton.setEnabled(false)
     this.systemLayer.label = 'star-system'
   }
 
   private createShip(): PlayerShip {
-    const ship = new PlayerShip(profile.shipId, profile.unitIds, profile.moduleIds, profile.cargo)
+    const ship = new PlayerShip(
+      profile.shipId,
+      profile.unitIds,
+      profile.moduleIds,
+      profile.cargo,
+      profile.stats,
+      { generatorRate: profile.energyGeneration },
+    )
     ship.body.hull = profile.hull
     ship.body.fuel = profile.fuel
     this.shipLayer.addChild(ship)
@@ -135,6 +144,7 @@ export class SpaceScreen extends ScreenBase {
     this.tractor = new TractorSystem(this.ship.units)
     this.modules = new ModuleSystem(this.ship.modules)
     this.shipId = profile.shipId
+    this.shipRevision = profile.revision
   }
 
   private shipScale(): number {
@@ -159,7 +169,7 @@ export class SpaceScreen extends ScreenBase {
   }
 
   protected onMount() {
-    if (profile.shipId !== this.shipId) this.rebuildShip()
+    if (profile.shipId !== this.shipId || profile.revision !== this.shipRevision) this.rebuildShip()
     this.ship.body.hull = profile.hull
     this.ship.body.fuel = profile.fuel
     input.setEnabled(true)
@@ -355,6 +365,10 @@ export class SpaceScreen extends ScreenBase {
     }
 
     if (lostUnits.length > 0) {
+      for (const hit of collisions) {
+        for (const unit of hit.destroyedUnits) profile.loseUnit(unit.id)
+      }
+      this.shipRevision = profile.revision
       this.extractor.setUnits(this.ship.units)
       this.tractor.setUnits(this.ship.units)
       this.showAlert(`IMPACT ${Math.round(maxImpact)} · LOST ${lostUnits.join(', ')}`)

@@ -1,31 +1,62 @@
 import { FUEL_COST, HULL_REPAIR_COST, STARTING_CREDITS } from '../data/credits'
 import { MINERALS } from '../data/minerals'
+import { MODULES } from '../data/modules'
 import { DEFAULT_SHIP_ID, SHIP_CATALOG } from '../data/ships'
-import type { Ship } from '../data/types'
+import type { Module, Ship, ShipStats, Unit } from '../data/types'
+import { UNITS } from '../data/units'
+import { UPGRADES, UPGRADE_ORDER, UPGRADE_STEPS, upgradeCost, type UpgradeStat } from '../data/upgrades'
+import { clamp } from '../utils/math'
 import { CargoHold } from './cargo'
+import { DEFAULT_FLIGHT_TUNING } from './flight'
 import { DEFAULT_MODULE_LOADOUT, DEFAULT_UNIT_LOADOUT } from './player'
 
 export type ShipPurchaseResult = 'bought' | 'selected' | 'poor' | 'cargo' | 'unknown'
+export type EquipmentKind = 'unit' | 'module'
+export type EquipmentResult = 'bought' | 'poor' | 'unknown'
+export type UpgradeResult = 'bought' | 'max' | 'poor'
+
+type Slots = (string | null)[]
+type UpgradeLevels = Record<UpgradeStat, number>
+
+const WEIGHT_EFFICIENCY_LOSS = 0.0015
+const MIN_WEIGHT_EFFICIENCY = 0.75
+
+function createUpgradeLevels(): UpgradeLevels {
+  const levels = {} as UpgradeLevels
+  for (const stat of UPGRADE_ORDER) levels[stat] = 0
+  return levels
+}
 
 /**
  * Player-wide progression shared by the hangar and space screens: credits,
- * owned hulls, the active ship, its loadout and the cargo bay.
+ * owned hulls, the active ship, its loadout and upgrades, and the cargo bay.
  */
 class PlayerProfile {
   public credits = STARTING_CREDITS
-  public readonly unitIds: string[] = [...DEFAULT_UNIT_LOADOUT]
-  public readonly moduleIds: string[] = [...DEFAULT_MODULE_LOADOUT]
   public readonly cargo: CargoHold
   public hull = 0
   public fuel = 0
 
   private activeShipId = DEFAULT_SHIP_ID
   private readonly owned = new Set<string>([DEFAULT_SHIP_ID])
+  private readonly upgrades = new Map<string, UpgradeLevels>()
+  private readonly storedUnits = new Map<string, number>()
+  private readonly storedModules = new Map<string, number>()
+  private readonly units: Slots = []
+  private readonly modules: Slots = []
+  private _revision = 0
 
   constructor() {
-    this.cargo = new CargoHold(this.ship.stats.cargo)
-    this.hull = this.ship.stats.hull
-    this.fuel = this.ship.stats.fuel
+    this.syncLoadoutSize()
+    this.installDefaults()
+    this.cargo = new CargoHold(this.stats.cargo)
+    this.hull = this.stats.hull
+    this.fuel = this.stats.fuel
+  }
+
+  /** Incremented whenever the active hull, loadout or upgrades change. */
+  public get revision(): number {
+    return this._revision
   }
 
   public get shipId(): string {
@@ -34,6 +65,76 @@ class PlayerProfile {
 
   public get ship(): Ship {
     return SHIP_CATALOG[this.activeShipId] ?? SHIP_CATALOG[DEFAULT_SHIP_ID]
+  }
+
+  /** Fitted unit ids indexed by ship-scheme slot. */
+  public get unitIds(): Readonly<Slots> {
+    return this.units
+  }
+
+  /** Fitted module ids indexed by ship-scheme slot. */
+  public get moduleIds(): Readonly<Slots> {
+    return this.modules
+  }
+
+  /** Active ship statistics after upgrades and loadout weight penalty. */
+  public get stats(): ShipStats {
+    return this.getStatsFor(this.activeShipId)
+  }
+
+  /** Effective statistics for another hull (used for cargo fit checks). */
+  public getStatsFor(shipId: string): ShipStats {
+    const ship = SHIP_CATALOG[shipId] ?? SHIP_CATALOG[DEFAULT_SHIP_ID]
+    const levels = this.levelsFor(ship.id)
+    const stats: ShipStats = { ...ship.stats }
+    for (const stat of UPGRADE_ORDER) {
+      stats[stat] += UPGRADES[stat].step * levels[stat]
+    }
+    if (ship.id === this.activeShipId) {
+      const efficiency = clamp(1 - this.weight * WEIGHT_EFFICIENCY_LOSS, MIN_WEIGHT_EFFICIENCY, 1)
+      stats.thrust = (stats.thrust * efficiency) | 0
+      stats.turn = ((stats.turn * efficiency * 100) | 0) / 100
+    }
+    stats.turn = ((stats.turn * 100) | 0) / 100
+    return stats
+  }
+
+  /** Total energy restored per second by the active ship's generator(s). */
+  public get energyGeneration(): number {
+    let generation = DEFAULT_FLIGHT_TUNING.generatorRate
+    for (const id of this.units) {
+      const unit = id ? UNITS[id] : null
+      if (unit?.type === 'generator') generation += unit.power ?? 0
+    }
+    return generation
+  }
+
+  /** Total energy drain per second if every fitted system is running. */
+  public get energyConsumption(): number {
+    let consumption = 0
+    for (const id of this.units) {
+      const unit = id ? UNITS[id] : null
+      if (unit) consumption += unit.energy
+    }
+    for (const id of this.modules) {
+      const module = id ? MODULES[id] : null
+      if (module) consumption += module.energy
+    }
+    return consumption
+  }
+
+  /** Total weight of all fitted units and modules. */
+  public get weight(): number {
+    let weight = 0
+    for (const id of this.units) {
+      const unit = id ? UNITS[id] : null
+      if (unit) weight += unit.weight
+    }
+    for (const id of this.modules) {
+      const module = id ? MODULES[id] : null
+      if (module) weight += module.weight
+    }
+    return weight
   }
 
   public isOwned(shipId: string): boolean {
@@ -45,11 +146,11 @@ class PlayerProfile {
   }
 
   public get maxHull(): number {
-    return this.ship.stats.hull
+    return this.stats.hull
   }
 
   public get maxFuel(): number {
-    return this.ship.stats.fuel
+    return this.stats.fuel
   }
 
   /** Credits needed to restore the active hull to full. */
@@ -122,7 +223,7 @@ class PlayerProfile {
     if (this.owned.has(shipId)) {
       return this.selectShip(shipId) ? 'selected' : 'cargo'
     }
-    if (this.cargo.used > ship.stats.cargo) return 'cargo'
+    if (this.cargo.used > this.getStatsFor(shipId).cargo) return 'cargo'
     if (this.credits < ship.price) return 'poor'
 
     this.credits -= ship.price
@@ -135,7 +236,7 @@ class PlayerProfile {
   public selectShip(shipId: string): boolean {
     const ship = SHIP_CATALOG[shipId]
     if (!ship || !this.owned.has(shipId)) return false
-    if (this.cargo.used > ship.stats.cargo) return false
+    if (this.cargo.used > this.getStatsFor(shipId).cargo) return false
     this.activateShip(shipId)
     return true
   }
@@ -145,9 +246,193 @@ class PlayerProfile {
     const ship = SHIP_CATALOG[shipId]
     if (!ship) return
     this.activeShipId = shipId
-    this.cargo.setCapacity(ship.stats.cargo)
-    this.hull = ship.stats.hull
-    this.fuel = ship.stats.fuel
+    this.syncLoadoutSize()
+    const stats = this.stats
+    this.cargo.setCapacity(stats.cargo)
+    this.hull = stats.hull
+    this.fuel = stats.fuel
+    this.touch()
+  }
+
+  // --- Equipment ---------------------------------------------------------
+
+  public storedCount(kind: EquipmentKind, id: string): number {
+    return this.storedMap(kind).get(id) ?? 0
+  }
+
+  public storedTotal(kind: EquipmentKind): number {
+    let total = 0
+    for (const count of this.storedMap(kind).values()) total += count
+    return total
+  }
+
+  public storedIds(kind: EquipmentKind): string[] {
+    const catalog = kind === 'unit' ? UNITS : MODULES
+    const map = this.storedMap(kind)
+    return Object.keys(catalog).filter(id => (map.get(id) ?? 0) > 0)
+  }
+
+  /** Resale value of one stored item (half its shop price, rounded up). */
+  public sellPrice(kind: EquipmentKind, id: string): number {
+    const price = kind === 'unit' ? UNITS[id]?.price : MODULES[id]?.price
+    return price ? (price + 1) >> 1 : 0
+  }
+
+  public equipmentAt(kind: EquipmentKind, slot: number): Unit | Module | null {
+    const id = (kind === 'unit' ? this.units : this.modules)[slot]
+    if (!id) return null
+    return kind === 'unit' ? UNITS[id] ?? null : MODULES[id] ?? null
+  }
+
+  public buyEquipment(kind: EquipmentKind, id: string): EquipmentResult {
+    const item = kind === 'unit' ? UNITS[id] : MODULES[id]
+    if (!item) return 'unknown'
+    if (this.credits < item.price) return 'poor'
+    this.credits -= item.price
+    this.storedMap(kind).set(id, this.storedCount(kind, id) + 1)
+    return 'bought'
+  }
+
+  /** Sells one stored item back to the shop. Returns credits earned. */
+  public sellStored(kind: EquipmentKind, id: string): number {
+    const count = this.storedCount(kind, id)
+    if (count <= 0) return 0
+    const refund = this.sellPrice(kind, id)
+    this.removeStored(kind, id, 1)
+    this.credits += refund
+    return refund
+  }
+
+  /** Moves a stored item into `slot`, or the first free slot when omitted. */
+  public equip(kind: EquipmentKind, id: string, slot = -1): boolean {
+    if (this.storedCount(kind, id) <= 0) return false
+    this.syncLoadoutSize()
+    const slots = this.slotsFor(kind)
+    let target = slot
+    if (target < 0) {
+      target = slots.indexOf(null)
+      if (target < 0) return false
+    }
+    if (target >= slots.length || slots[target] !== null) return false
+    slots[target] = id
+    this.removeStored(kind, id, 1)
+    this.touch()
+    return true
+  }
+
+  /** Removes an installed item from its slot and returns it to storage. */
+  public unequip(kind: EquipmentKind, slot: number): string | null {
+    const slots = this.slotsFor(kind)
+    const id = slots[slot]
+    if (!id) return null
+    slots[slot] = null
+    this.addStored(kind, id, 1)
+    this.touch()
+    return id
+  }
+
+  /** Clears a fitted unit after it is destroyed in space. */
+  public loseUnit(unitId: string): boolean {
+    const slot = this.units.indexOf(unitId)
+    if (slot < 0) return false
+    this.units[slot] = null
+    this.touch()
+    return true
+  }
+
+  // --- Upgrades ----------------------------------------------------------
+
+  public getUpgradeLevel(stat: UpgradeStat): number {
+    return this.levelsFor(this.activeShipId)[stat]
+  }
+
+  public getUpgradeCost(stat: UpgradeStat): number {
+    return upgradeCost(stat, this.getUpgradeLevel(stat))
+  }
+
+  public canUpgrade(stat: UpgradeStat): boolean {
+    const level = this.getUpgradeLevel(stat)
+    return level < UPGRADE_STEPS && this.credits >= upgradeCost(stat, level)
+  }
+
+  public upgrade(stat: UpgradeStat): UpgradeResult {
+    const level = this.getUpgradeLevel(stat)
+    if (level >= UPGRADE_STEPS) return 'max'
+    const cost = upgradeCost(stat, level)
+    if (this.credits < cost) return 'poor'
+    this.credits -= cost
+    this.levelsFor(this.activeShipId)[stat] = level + 1
+    if (stat === 'cargo') this.cargo.setCapacity(this.stats.cargo)
+    if (stat === 'unitSlots' || stat === 'moduleSlots') this.syncLoadoutSize()
+    this.touch()
+    return 'bought'
+  }
+
+  // --- Internals ---------------------------------------------------------
+
+  private levelsFor(shipId: string): UpgradeLevels {
+    let levels = this.upgrades.get(shipId)
+    if (!levels) {
+      levels = createUpgradeLevels()
+      this.upgrades.set(shipId, levels)
+    }
+    return levels
+  }
+
+  private slotCountsFor(shipId: string): { units: number, modules: number } {
+    const ship = SHIP_CATALOG[shipId] ?? SHIP_CATALOG[DEFAULT_SHIP_ID]
+    const levels = this.levelsFor(ship.id)
+    return {
+      units: ship.stats.unitSlots + levels.unitSlots,
+      modules: ship.stats.moduleSlots + levels.moduleSlots,
+    }
+  }
+
+  private syncLoadoutSize() {
+    const counts = this.slotCountsFor(this.activeShipId)
+    this.resizeSlots(this.units, counts.units, 'unit')
+    this.resizeSlots(this.modules, counts.modules, 'module')
+  }
+
+  private resizeSlots(slots: Slots, size: number, kind: EquipmentKind) {
+    while (slots.length < size) slots.push(null)
+    while (slots.length > size) {
+      const id = slots.pop()
+      if (id) this.addStored(kind, id, 1)
+    }
+  }
+
+  private installDefaults() {
+    DEFAULT_UNIT_LOADOUT.forEach((id, slot) => {
+      if (slot < this.units.length && UNITS[id]) this.units[slot] = id
+      else this.addStored('unit', id, 1)
+    })
+    DEFAULT_MODULE_LOADOUT.forEach((id, slot) => {
+      if (slot < this.modules.length && MODULES[id]) this.modules[slot] = id
+      else this.addStored('module', id, 1)
+    })
+  }
+
+  private slotsFor(kind: EquipmentKind): Slots {
+    return kind === 'unit' ? this.units : this.modules
+  }
+
+  private storedMap(kind: EquipmentKind): Map<string, number> {
+    return kind === 'unit' ? this.storedUnits : this.storedModules
+  }
+
+  private addStored(kind: EquipmentKind, id: string, amount: number) {
+    this.storedMap(kind).set(id, this.storedCount(kind, id) + amount)
+  }
+
+  private removeStored(kind: EquipmentKind, id: string, amount: number) {
+    const left = this.storedCount(kind, id) - amount
+    if (left <= 0) this.storedMap(kind).delete(id)
+    else this.storedMap(kind).set(id, left)
+  }
+
+  private touch() {
+    this._revision += 1
   }
 }
 
