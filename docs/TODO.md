@@ -6,4 +6,8 @@
 - bug? Make hazards to randomly appear.
 
 # Hangar
-- Make "launch" button disabled if no fuel
+- Make "launch" button disabled if no fuel.
+- Make Hangar menu responsive to Y screen resize.
+
+# Star system
+- Make planets/asteroids to move twice slower
