@@ -13,6 +13,7 @@ import { MenuScreen } from './screen/menu'
 import { SpaceScreen } from './screen/space'
 import { log } from './service/log'
 import { gameState } from './state/state'
+import { injector } from './utils/inject'
 
 /** Share of the boot progress bar owned by the Loader (the Renderer owns the rest). */
 const LOADER_WEIGHT = 0.5
@@ -37,6 +38,7 @@ const boot = async () => {
     app.canvas.classList.add('game-canvas')
     root.prepend(app.canvas)
     input.attach(app.canvas)
+    injector.setInstance(Application, app)
 
     let error: Error | null = null
 
