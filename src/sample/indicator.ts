@@ -1,7 +1,7 @@
 import { Application, Assets, Container, Graphics, /* Spritesheet, Texture */ } from 'pixi.js'
 
 import { COLOR } from '~/ui/const'
-import { StatAtan, StatArc, FuelIndicator, BatteryIndicator, ValueIndicator, CargoGauge, type Indicator, type IndicatorConstructor } from '~/ui/indicator'
+import { StatAtan, StatArc, FuelIndicator, BatteryIndicator, ValueIndicator, CargoGauge, UnitIndicator, type Indicator, type IndicatorConstructor } from '~/ui/indicator'
 
 import type { ResolvedAsset } from '~/loader/types'
 import { assetsIcons } from '~/loader/icons'
@@ -17,9 +17,10 @@ const indicator: Record<string, IndicatorConstructor> = {
   fuel: FuelIndicator,
   battery: BatteryIndicator,
   cargo: CargoGauge,
+  unit: UnitIndicator,
 }
 const items = Object.keys(indicator)
-const defaultItem = 'atan'
+const defaultItem = 'unit'
 const SCALE = 2
 /*
 async function parseSpriteSheet() {

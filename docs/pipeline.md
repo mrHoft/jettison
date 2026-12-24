@@ -67,16 +67,18 @@
   - Remove textual stats.
 - `src/ui/shipHud.ts` provides shared `ShipHud` / `StatArc` / `CargoGauge`: 12-section arcs for speed, fuel, hull and energy with a numeric readout under each arc (gains flash `COLOR.green` then settle to normal, losses flash `COLOR.red` before clearing), plus a rounded cargo bar sectioned by capacity and colored by mineral stacks. `SpaceScreen` feeds live ship/cargo values and moved the controls hint to the top. `src/ui/shipStats.ts` provides the separate Hangar `ShipStats` row in order engine, turn, fuel, cargo, hull, auto-repair, battery: square numeric stat badges, current fuel/hull arcs, cargo gauge, and a battery-style generator gauge (no icon) scaled by generation vs max energy consumption (red when consumption >= generation). Both screens dropped their textual stat readouts.
 
-## Task 10: UnitStats
-- Make UnitIndicator component: rounded square with icon and integrity bar at bottom. Public methods:
+## Task 10: UnitStats (done)
+- Based on src/ui/indicator/simple.ts, make UnitIndicator component: rounded square with icon and integrity bar at bottom. Public methods:
   - setIcon(icon: string|null). Setting icon to null make indicator to flash red (once) to indicate a unit was lost.
-  - setHeat(value:number /* 0-100*/). Fills 0.5 opaque red background.
+  - setHeat(value:number /* 0-100*/). Fills red gradient background (from 0.2 to 0.8).
   - setIntegrity(value:number /* 0-100*/).
 - Create UnitStats component with vertically placed indicators of available unit slots (include empty ones).
-- Place UnitStats at the right side of Space HUD, Hangar UI.
+- Place UnitStats at the right side of Space HUD, Hangar UI (no update logic in this task).
+- `src/ui/indicator/unit.ts` provides `UnitIndicator` (icon tile, masked heat gradient fill, integrity bar, one-shot red loss flash via ticker). `src/ui/unitStats.ts` provides `UnitStats` with one indicator per unit slot (including empty ones), mapped from unit type via `unitIcon()` in `src/data/units.ts`. Both screens initialize it on mount and position it in a right-side column (Hangar reserves a right gutter for its panels).
 
 ## Task 11: Extractors overheat
 - Make UnitStats to provide public unit: UnitIndicator[].
+- Sync UnitIndicator.setIcon with installing/removing modules (EquipmentPanel) and with module destroying (SpaceScreen).
 - Add extractors overheat logic. Working extractors must call UnitStats.unit[n].setHeat(value). Extractor with overheat value>=1 must stop and begin to cool down.
 - Make extractors to stop if no enough energy.
 
@@ -86,13 +88,13 @@
 - Make auto repair to restore units integrity if hull is full.
 - Extend Hangar repair by repairing units (include repair cost calculation: the same price as for hull).
 
-## Task 12: Visuals, VFX & Audio
+## Visuals, VFX & Audio
 - Implement VFX: Lidar circles, Extractor rays (`░▓█▓░` 'texture_ray'), Tractor dotted lines, hull damage masks.
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).
 - Add SFX (collisions, thrusters, extractors).
 - Use ToneService for UI sounds.
 
-## Task 13: Meta-Progression & Polish
+## Meta-Progression & Polish
 - Implement death penalty (lose ship/unbanked cargo).
 - Add meta-progression (blueprints/rep for permanent unlocks).
 - Playtesting and balancing (fuel rates, mining yields, hazard damage).

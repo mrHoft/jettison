@@ -5,10 +5,10 @@ import { COLOR } from '~/ui/const'
 import { clamp, round } from '~/utils/math'
 
 const PROPS = {
-  size: 52,
-  width: 38,
-  height: 44,
-  top: -22,
+  size: 64,
+  width: 40,
+  height: 54,
+  top: -26,
   bulge: 3,
   padding: 0,
   gap: 1,

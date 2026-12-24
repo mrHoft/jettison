@@ -5,9 +5,9 @@ import { COLOR } from '~/ui/const'
 import { createLabel } from '~/ui/label'
 
 const PROPS = {
-  size: 58,
+  size: 64,
   radius: 10,
-  icon: { size: 24 }
+  icon: { size: 44 }
 }
 
 /** Compact numeric stat badge: icon with its value underneath. */
@@ -28,9 +28,9 @@ export class SimpleIndicator extends Container implements Indicator {
     const { width, height } = icon.texture
     const scale = PROPS.icon.size / Math.max(width, height)
     icon.scale.set(scale)
-    icon.position.set(0, -9)
-    this.valueText = createLabel('0', { size: 11, color: COLOR.orange80, weight: 'bold', anchor: 0.5 })
-    this.valueText.position.set(0, 15)
+    icon.position.set(0, -8)
+    this.valueText = createLabel('0', { size: 12, color: COLOR.orange80, weight: 'bold', anchor: 0.5 })
+    this.valueText.position.set(0, (PROPS.size >> 1) - 12)
     this.addChild(bg, icon, this.valueText)
   }
 

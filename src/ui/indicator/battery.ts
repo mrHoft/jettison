@@ -4,19 +4,15 @@ import type { Indicator } from './types'
 import { COLOR } from '~/ui/const'
 
 const PROPS = {
-  size: 52,
-  width: 38,
-  height: 52,
+  size: 64,
+  width: 40,
+  height: 58,
   radius: 8,
   padding: 4,
   gap: 1,
   sections: 8,
   normalColor: COLOR.orange60,
-  top: {
-    width: 14,
-    height: 4,
-    posY: -24
-  }
+  top: { width: 14, height: 4, posY: -26 }
 }
 
 /** Battery-view generator gauge: horizontal charge sections relative to max consumption. */

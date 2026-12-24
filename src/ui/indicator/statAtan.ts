@@ -13,7 +13,7 @@ const PROPS = {
     width: 156,
     height: 58,
   },
-  thickness: 6,
+  thickness: 10,
   steepness: 8,
   section: {
     gap: 0.0025,
@@ -141,7 +141,7 @@ export class StatAtan extends Container implements Indicator {
         if (j === 0) this.graphics.moveTo(x, y)
         else this.graphics.lineTo(x, y)
       }
-      this.graphics.stroke({ width: PROPS.thickness + (PROPS.segments - i), color, alpha })
+      this.graphics.stroke({ width: PROPS.thickness + i, color, alpha })
     }
     if (flip) this.graphics.scale.x = -1
   }

@@ -20,6 +20,7 @@ import { ScreenHeader } from '~/ui/header'
 import { IconButton } from '~/ui/iconButton'
 import { createLabel } from '~/ui/label'
 import { ShipStats } from '~/ui/shipStats'
+import { UnitStats } from '~/ui/unitStats'
 
 const MARGIN = 44
 const MENU_SIZE = 86
@@ -40,6 +41,7 @@ export class HangarScreen extends ScreenBase {
     subtitleGap: 30,
   })
   private readonly shipStats = new ShipStats()
+  private readonly unitStats = new UnitStats()
   private readonly credits = new Credits()
 
   private readonly cargoButton = new IconButton({ alias: 'icon.cargo', label: 'Cargo', size: MENU_SIZE, onClick: () => this.select('cargo') })
@@ -102,6 +104,7 @@ export class HangarScreen extends ScreenBase {
       this.equipment,
       this.upgradesPanel,
       this.shipStats,
+      this.unitStats,
       this.launchButton,
       this.menuButton,
     )
@@ -134,12 +137,24 @@ export class HangarScreen extends ScreenBase {
     const statsMargin = MARGIN + MENU_SIZE * 2 + 12
     this.shipStats.layout(Math.max(180, width - statsMargin * 2))
     this.shipStats.position.set(width / 2, height - 54)
+    this.layoutUnitStats()
+  }
+
+  private layoutUnitStats() {
+    if (this.viewWidth <= 0 || this.viewHeight <= 0) return
+    const unitHeight = this.viewHeight - (MARGIN + MENU_SIZE + 12) * 2
+    this.unitStats.layout(Math.max(160, unitHeight))
+    this.unitStats.position.set(
+      this.viewWidth - MARGIN - (this.unitStats.dms.width >> 1),
+      this.viewHeight >> 1,
+    )
   }
 
   private layoutContent() {
     if (this.viewWidth <= 0 || this.viewHeight <= 0) return
     const areaX = MARGIN + MENU_SIZE + 28
-    const areaWidth = this.viewWidth - areaX - MARGIN
+    const unitGutter = this.unitStats.dms.width > 0 ? this.unitStats.dms.width + 16 : 0
+    const areaWidth = this.viewWidth - areaX - MARGIN - unitGutter
     const panelY = 132
     const panelHeight = Math.max(260, this.viewHeight - panelY - 118)
 
@@ -174,6 +189,7 @@ export class HangarScreen extends ScreenBase {
   private refresh() {
     const ship = profile.ship
     this.updateShipStats()
+    this.updateUnitStats()
     this.credits.setCredits(profile.credits)
     this.header.setSubtitle(`${world.dockTarget.kind === 'planet' ? 'Landed' : 'Docked'} · ${world.dockTarget.name}`)
 
@@ -204,6 +220,24 @@ export class HangarScreen extends ScreenBase {
       size: stack.size,
       color: stack.mineral.color,
     })))
+  }
+
+  private updateUnitStats() {
+    this.unitStats.setUnits(profile.unitIds)
+    this.layoutUnitStats()
+  }
+
+  private refreshEquipment(kind: EquipmentKind, creditsChanged: boolean) {
+    this.updateShipStats()
+    if (kind === 'unit') this.updateUnitStats()
+    this.equipment.refresh()
+    this.updateEquipmentHeader(kind)
+    if (creditsChanged) {
+      this.credits.setCredits(profile.credits)
+      this.updateServiceButtons()
+      this.updateEquipmentGoods(kind)
+    }
+    this.layoutContent()
   }
 
   private updateMenuState() {
@@ -297,14 +331,21 @@ export class HangarScreen extends ScreenBase {
 
   private showEquipment(kind: EquipmentKind) {
     this.equipment.setKind(kind)
-    const isUnit = kind === 'unit'
-    this.trade.setHeader(
-      isUnit ? 'Units' : 'Modules',
-      `${formatCredits(profile.credits)} credits · ${profile.storedTotal(kind)} stored`,
-    )
+    this.updateEquipmentHeader(kind)
     this.trade.setFooter(null)
     this.trade.setMessage('Buy equipment, then install it from storage or click an empty slot on the sketch.')
-    if (isUnit) {
+    this.updateEquipmentGoods(kind)
+  }
+
+  private updateEquipmentHeader(kind: EquipmentKind) {
+    this.trade.setHeader(
+      kind === 'unit' ? 'Units' : 'Modules',
+      `${formatCredits(profile.credits)} credits · ${profile.storedTotal(kind)} stored`,
+    )
+  }
+
+  private updateEquipmentGoods(kind: EquipmentKind) {
+    if (kind === 'unit') {
       this.trade.setGoods(Object.values(UNITS).map(unit => this.equipmentRow('unit', unit)))
     } else {
       this.trade.setGoods(Object.values(MODULES).map(module => this.equipmentRow('module', module)))
@@ -399,20 +440,22 @@ export class HangarScreen extends ScreenBase {
   private buyEquipment(kind: EquipmentKind, id: string) {
     const item = kind === 'unit' ? UNITS[id] : MODULES[id]
     const result = profile.buyEquipment(kind, id)
-    this.refresh()
     if (result === 'poor') {
       this.notify('Not enough credits for this item.', COLOR.red)
-    } else if (result === 'bought') {
-      this.notify(`${item?.name ?? id} purchased and stored.`, COLOR.cerulean)
+      return
     }
+    if (result !== 'bought') return
+    this.refreshEquipment(kind, true)
+    this.notify(`${item?.name ?? id} purchased and stored.`, COLOR.cerulean)
   }
 
   private handleSlot(kind: EquipmentKind, slot: number) {
     const current = profile.equipmentAt(kind, slot)
     if (current) {
       const removed = profile.unequip(kind, slot)
-      this.refresh()
-      if (removed) this.notify(`Uninstalled ${current.name} to storage.`, COLOR.cerulean)
+      if (!removed) return
+      this.refreshEquipment(kind, false)
+      this.notify(`Uninstalled ${current.name} to storage.`, COLOR.cerulean)
       return
     }
     const stored = profile.storedIds(kind)
@@ -421,13 +464,13 @@ export class HangarScreen extends ScreenBase {
       return
     }
     const id = stored[0]
-    if (profile.equip(kind, id, slot)) {
-      const item = kind === 'unit' ? UNITS[id] : MODULES[id]
-      this.refresh()
-      this.notify(`Installed ${item?.name ?? id}.`, COLOR.cerulean)
-    } else {
+    if (!profile.equip(kind, id, slot)) {
       this.notify('Cannot install into this slot.', COLOR.red)
+      return
     }
+    const item = kind === 'unit' ? UNITS[id] : MODULES[id]
+    this.refreshEquipment(kind, false)
+    this.notify(`Installed ${item?.name ?? id}.`, COLOR.cerulean)
   }
 
   private handleEquip(kind: EquipmentKind, id: string) {
@@ -436,18 +479,18 @@ export class HangarScreen extends ScreenBase {
       this.notify('No free slot. Unequip something first.', COLOR.red)
       return
     }
-    this.refresh()
+    this.refreshEquipment(kind, false)
     this.notify(`Installed ${item?.name ?? id}.`, COLOR.cerulean)
   }
 
   private handleSell(kind: EquipmentKind, id: string) {
     const item = kind === 'unit' ? UNITS[id] : MODULES[id]
     const earned = profile.sellStored(kind, id)
-    this.refresh()
     if (earned <= 0) {
       this.notify('No stored item to sell.', COLOR.red)
       return
     }
+    this.refreshEquipment(kind, true)
     this.notify(`Sold ${item?.name ?? id} for ${formatCredits(earned)} cr.`, COLOR.cerulean)
   }
 

@@ -17,5 +17,8 @@ export const assetsIcons: ResolvedAsset[] = [
   { alias: 'icon.engine', src: '/assets/icons/engine.svg' },
   { alias: 'icon.turn_engine', src: '/assets/icons/turn_engine.svg' },
   { alias: 'icon.generator', src: '/assets/icons/generator.svg' },
-  { alias: 'icon.fuel_tank', src: '/assets/icons/fuel_tank.svg' }
+  { alias: 'icon.fuel_tank', src: '/assets/icons/fuel_tank.svg' },
+  { alias: 'icon.extractor', src: '/assets/icons/gunshot.svg' },
+  { alias: 'icon.tractor', src: '/assets/icons/tractor.svg' },
+  { alias: 'icon.speed', src: '/assets/icons/speed.svg' }
 ]

@@ -21,11 +21,11 @@ export interface ShipHudValues {
 
 /** Shared bottom HUD: speed, fuel, cargo, hull and energy sectioned gauges. */
 export class ShipHud extends Container {
-  private speed = new StatAtan('icon.engine', COLOR.cerulean)
   private fuel = new StatArc('icon.fuel_tank', COLOR.orange80)
+  private speed = new StatAtan('icon.speed', COLOR.orange80)
   private cargo = new CargoGauge()
+  private energy = new StatAtan('icon.generator', COLOR.orange80, true)
   private hull = new StatArc('icon.hull', COLOR.ice)
-  private energy = new StatAtan('icon.generator', COLOR.orange60, true)
   private items = [this.fuel, this.speed, this.cargo, this.energy, this.hull]
   private widths: number[]
   public readonly dms: { width: number, height: number }

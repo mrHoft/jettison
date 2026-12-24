@@ -1,4 +1,18 @@
-import type { Unit } from './types'
+import type { Unit, UnitType } from './types'
+
+export const UNIT_ICONS: Record<UnitType, string> = {
+  extractor: 'icon.extractor',
+  tractor: 'icon.tractor',
+  thruster: 'icon.engine',
+  shield: 'icon.hull',
+  generator: 'icon.generator',
+}
+
+export function unitIcon(id: string | null | undefined): string | null {
+  if (!id) return null
+  const unit = UNITS[id]
+  return unit ? UNIT_ICONS[unit.type] : null
+}
 
 export const UNITS: Record<string, Unit> = {
   extractor1: {

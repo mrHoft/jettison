@@ -26,6 +26,7 @@ import { ScreenHeader } from '../ui/header'
 import { ShipHud, SPEED_GAUGE_MULTIPLIER } from '../ui/shipHud'
 import { IconButton } from '../ui/iconButton'
 import { createLabel } from '../ui/label'
+import { UnitStats } from '~/ui/unitStats'
 
 const MARGIN = 44
 const MENU_SIZE = 64
@@ -93,6 +94,7 @@ export class SpaceScreen extends ScreenBase {
     onClick: () => gameState.set('menu'),
   })
   private readonly hud = new ShipHud()
+  private readonly unitStats = new UnitStats()
   private viewWidth = 0
   private viewHeight = 0
   private alertTimer = 0
@@ -160,6 +162,7 @@ export class SpaceScreen extends ScreenBase {
       this.prompt,
       this.hint,
       this.hud,
+      this.unitStats,
       this.autopilotButton,
       this.dockButton,
       this.menuButton,
@@ -168,6 +171,7 @@ export class SpaceScreen extends ScreenBase {
 
   protected onMount() {
     if (profile.shipId !== this.shipId || profile.revision !== this.shipRevision) this.rebuildShip()
+    this.unitStats.setUnits(profile.unitIds)
     this.ship.body.hull = profile.hull
     this.ship.body.fuel = profile.fuel
     this.cargoUsed = -1
@@ -209,6 +213,9 @@ export class SpaceScreen extends ScreenBase {
     const hudMargin = MARGIN + MENU_SIZE * 2 + 12
     this.hud.layout(Math.max(180, width - hudMargin * 2))
     this.hud.position.set(width / 2, height - 54)
+    const unitHeight = height - (MARGIN + MENU_SIZE + 12) * 2
+    this.unitStats.layout(Math.max(160, unitHeight))
+    this.unitStats.position.set(width - MARGIN - (this.unitStats.dms.width >> 1), height >> 1)
   }
 
   private initSystem() {
@@ -373,6 +380,7 @@ export class SpaceScreen extends ScreenBase {
         for (const unit of hit.destroyedUnits) profile.loseUnit(unit.id)
       }
       this.shipRevision = profile.revision
+      this.unitStats.setUnits(profile.unitIds)
       this.extractor.setUnits(this.ship.units)
       this.tractor.setUnits(this.ship.units)
       this.showAlert(`IMPACT ${Math.round(maxImpact)} · LOST ${lostUnits.join(', ')}`)
