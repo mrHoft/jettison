@@ -111,10 +111,6 @@ export class HangarScreen extends ScreenBase {
     this.refresh()
   }
 
-  protected onUpdate(deltaMS: number) {
-    this.shipStats.update(deltaMS)
-  }
-
   protected onLayout(width: number, height: number) {
     this.viewWidth = width
     this.viewHeight = height
@@ -202,7 +198,7 @@ export class HangarScreen extends ScreenBase {
       autoRepair: profile.autoRepair,
       energyGeneration: profile.energyGeneration,
       energyConsumption: profile.energyConsumption,
-    }, false)
+    })
     const cargo = profile.cargo
     this.shipStats.setCargo(cargo.used, cargo.capacity, cargo.entries().map(stack => ({
       size: stack.size,

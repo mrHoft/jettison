@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
 
+import type { Indicator } from './types'
 import { COLOR } from '~/ui/const'
 import { clamp, round } from '~/utils/math'
 
@@ -23,7 +24,7 @@ const PROPS = {
 }
 
 /** Barrel-shaped fuel tank gauge: horizontal fuel sections inside a banded barrel. */
-export class FuelIndicator extends Container {
+export class FuelIndicator extends Container implements Indicator {
   private graphics = new Graphics()
   private signature = 0
   public readonly dms = { width: PROPS.size, height: PROPS.height }
@@ -34,8 +35,8 @@ export class FuelIndicator extends Container {
     this.draw(0)
   }
 
-  public setFuel(fuel: number, max: number) {
-    const ratio = max > 0 ? clamp(fuel / max, 0, 1) : 0
+  public setValue(fuel: number | string, max?: number) {
+    const ratio = max && max > 0 ? clamp(Number(fuel) || 0 / max, 0, 1) : 0
     const filled = round(ratio * PROPS.sections)
     if (filled === this.signature) return
     this.signature = filled

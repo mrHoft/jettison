@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
 
+import type { Indicator } from './types'
 import { COLOR } from '~/ui/const'
 
 const PROPS = {
@@ -19,7 +20,7 @@ const PROPS = {
 }
 
 /** Battery-view generator gauge: horizontal charge sections relative to max consumption. */
-export class BatteryIndicator extends Container {
+export class BatteryIndicator extends Container implements Indicator {
   private readonly graphics = new Graphics()
   private signature = '0:0'
   public dms = { width: PROPS.size, height: PROPS.height }
@@ -30,10 +31,12 @@ export class BatteryIndicator extends Container {
     this.draw(0, false)
   }
 
-  public setEnergy(generation: number, consumption: number) {
-    const ratio = consumption > 0 ? generation / consumption : 1
+  public setValue(generation: number | string, consumption?: number) {
+    const value = Number(generation) || 0
+    const max = consumption || 0
+    const ratio = max > 0 ? value / max : 1
     const filled = Math.min(PROPS.sections, Math.max(0, Math.round(ratio * PROPS.sections)))
-    const deficit = consumption >= generation
+    const deficit = max >= value
     const signature = `${filled}:${deficit ? 1 : 0}`
     if (signature === this.signature) return
     this.signature = signature

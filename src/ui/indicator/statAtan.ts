@@ -1,28 +1,33 @@
 import { Container, Graphics, Sprite, type Text } from 'pixi.js'
 
+import type { Indicator } from './types'
 import { COLOR } from '~/ui/const'
 import { createLabel } from '~/ui/label'
-import { clamp } from '~/utils/math'
+import { clamp, round } from '~/utils/math'
 
 const PROPS = {
   width: 168,
-  height: 84,
+  height: 72,
   segments: 12,
   curve: {
     width: 156,
     height: 58,
   },
   thickness: 6,
-  steepness: 6,
+  steepness: 8,
   section: {
     gap: 0.0025,
     steps: 4
   },
-  iconSize: 32,
-  iconX: -36,
-  iconY: 20,
-  textX: 22,
-  textY: 20,
+  icon: {
+    size: 32,
+    x: 36,
+    y: 20
+  },
+  text: {
+    x: 22,
+    y: 12
+  },
   gainHold: 0.75,
   loseHold: 0.45
 }
@@ -32,7 +37,7 @@ const ATAN_NORM = Math.atan(PROPS.steepness)
 type AtanSegmentState = 'off' | 'on' | 'gain' | 'lose'
 
 /** One segmented arctangent curve gauge. New sections flash green, lost sections flash red. */
-export class StatAtan extends Container {
+export class StatAtan extends Container implements Indicator {
   private graphics = new Graphics()
   private icon: Sprite
   private valueText: Text
@@ -42,7 +47,7 @@ export class StatAtan extends Container {
   private target = 0
   public readonly dms = { width: PROPS.width, height: PROPS.height }
 
-  constructor(alias: string, color: number) {
+  constructor(alias: string, color: number, flip?: boolean) {
     super()
     this.normalColor = color
     this.icon = Sprite.from(alias)
@@ -50,23 +55,17 @@ export class StatAtan extends Container {
     this.icon.tint = color
     this.icon.alpha = 0.85
     const { width, height } = this.icon.texture
-    const scale = PROPS.iconSize / Math.max(width, height)
+    const scale = PROPS.icon.size / Math.max(width, height)
     this.icon.scale.set(scale)
-    this.icon.position.set(PROPS.iconX, PROPS.iconY)
-    this.valueText = createLabel('', {
-      size: 10,
-      color,
-      alpha: 0.95,
-      weight: 'bold',
-      anchor: 0.5,
-    })
-    this.valueText.position.set(PROPS.textX, PROPS.textY)
+    this.icon.position.set(flip ? PROPS.icon.x : -PROPS.icon.x, PROPS.icon.y)
+    this.valueText = createLabel('', { size: 10, color, alpha: 0.95, weight: 'bold', anchor: 0.5 })
+    this.valueText.position.set(flip ? (PROPS.width >> 1) - PROPS.text.x : PROPS.text.x - PROPS.width >> 1, PROPS.text.y - PROPS.height >> 1)
     this.addChild(this.graphics, this.icon, this.valueText)
-    this.draw()
+    this.draw(flip)
   }
 
   public setValue(value: number | string) {
-    const text = typeof value === 'number' ? `${Math.round(value)}` : value
+    const text = typeof value === 'number' ? `${round(value)}` : value
     if (this.valueText.text === text) return
     this.valueText.text = text
   }
@@ -103,11 +102,10 @@ export class StatAtan extends Container {
 
   public update(deltaMS: number) {
     if (deltaMS <= 0) return
-    const seconds = deltaMS * 0.001
     let changed = false
     for (let i = 0; i < PROPS.segments; i += 1) {
       if (this.timers[i] <= 0) continue
-      this.timers[i] -= seconds
+      this.timers[i] -= deltaMS * 0.001
       if (this.timers[i] > 0) continue
       this.timers[i] = 0
       if (this.states[i] === 'gain') this.states[i] = 'on'
@@ -117,7 +115,7 @@ export class StatAtan extends Container {
     if (changed) this.draw()
   }
 
-  private draw() {
+  private draw(flip?: boolean) {
     this.graphics.clear()
     const step = 1 / PROPS.segments
     for (let i = 0; i < PROPS.segments; i += 1) {
@@ -143,7 +141,8 @@ export class StatAtan extends Container {
         if (j === 0) this.graphics.moveTo(x, y)
         else this.graphics.lineTo(x, y)
       }
-      this.graphics.stroke({ width: PROPS.thickness, color, alpha })
+      this.graphics.stroke({ width: PROPS.thickness + (PROPS.segments - i), color, alpha })
     }
+    if (flip) this.graphics.scale.x = -1
   }
 }

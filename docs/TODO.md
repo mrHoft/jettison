@@ -11,3 +11,4 @@
 
 # Star system
 - Make planets/asteroids to move twice slower
+- Start with full energy

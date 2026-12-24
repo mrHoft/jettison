@@ -1,16 +1,17 @@
 import { Container, Graphics, Sprite, type Text } from 'pixi.js'
 
+import type { Indicator } from './types'
 import { COLOR } from '~/ui/const'
 import { createLabel } from '~/ui/label'
 
 const PROPS = {
   size: 58,
   radius: 10,
-  iconSize: 24
+  icon: { size: 24 }
 }
 
 /** Compact numeric stat badge: icon with its value underneath. */
-export class ValueIndicator extends Container {
+export class SimpleIndicator extends Container implements Indicator {
   private valueText: Text
   public readonly dms = { width: PROPS.size, height: PROPS.size }
 
@@ -25,7 +26,7 @@ export class ValueIndicator extends Container {
     icon.tint = color
     icon.alpha = 0.9
     const { width, height } = icon.texture
-    const scale = PROPS.iconSize / Math.max(width, height)
+    const scale = PROPS.icon.size / Math.max(width, height)
     icon.scale.set(scale)
     icon.position.set(0, -9)
     this.valueText = createLabel('0', { size: 11, color: COLOR.orange80, weight: 'bold', anchor: 0.5 })
@@ -33,7 +34,7 @@ export class ValueIndicator extends Container {
     this.addChild(bg, icon, this.valueText)
   }
 
-  public setValue(value: string) {
+  public setValue(value: number | string) {
     if (this.valueText.text === value) return
     this.valueText.text = value
   }

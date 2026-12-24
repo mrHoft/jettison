@@ -1,5 +1,3 @@
-import './global.css'
-
 import { Application } from 'pixi.js'
 
 import { Renderer } from './renderer'
@@ -15,6 +13,8 @@ import { log } from './service/log'
 import { gameState } from './state/state'
 import { injector } from './utils/inject'
 
+import './global.css'
+
 /** Share of the boot progress bar owned by the Loader (the Renderer owns the rest). */
 const LOADER_WEIGHT = 0.5
 
@@ -23,11 +23,11 @@ const boot = async () => {
   const screen = new LoadingScreen()
   screen.mount(root)
 
-  log.post({ mode: 'boot', text: 'Jettison is starting' })
+  log.post({ mode: 'Starting', text: 'Jettison' })
 
   try {
     screen.setProgress(0, `Assets 0/${loader.length}`)
-    const app = new Application()
+    const app = injector.createInstance(Application)
     await app.init({
       background: '#0a0c14',
       resizeTo: window,
@@ -38,7 +38,6 @@ const boot = async () => {
     app.canvas.classList.add('game-canvas')
     root.prepend(app.canvas)
     input.attach(app.canvas)
-    injector.setInstance(Application, app)
 
     let error: Error | null = null
 
@@ -54,14 +53,11 @@ const boot = async () => {
     log.post({ mode: 'Assets', text: `loaded (${loader.length} total) in ${Math.round(performance.now() - loaderStarted)}ms` })
 
     const rendererStarted = performance.now()
-    const renderer = new Renderer({ app })
+    const renderer = injector.createInstance(Renderer, { app })
     await renderer.init((progress, step, total) => {
       screen.setProgress(LOADER_WEIGHT + progress * (1 - LOADER_WEIGHT), `Renderer ${step}/${total}`)
     })
     log.post({ mode: 'Renderer', text: `initialized in ${Math.round(performance.now() - rendererStarted)}ms` })
-
-    app.stage.eventMode = 'static'
-    app.stage.hitArea = app.screen
 
     const manager = new ScreenManager(app)
     manager.register('menu', new MenuScreen())

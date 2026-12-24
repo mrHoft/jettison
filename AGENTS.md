@@ -5,7 +5,8 @@ Browser 2D space-miner game ("Jettison") built with Vite, TypeScript, and PixiJS
 ## Commands
 
 - `npm run dev` — Vite dev server on port 3000.
-- `npm run build` — `tsc && vite build`. This is the only typecheck/build check available; run it after changes.
+- `npm run typecheck` — `tsc -noEmit`.
+- `npm run build` — `tsc && vite build`.
 - No test runner is configured. Do not invent test commands.
 
 ## Current state (verify before relying on it)
@@ -33,17 +34,17 @@ Browser 2D space-miner game ("Jettison") built with Vite, TypeScript, and PixiJS
 - `src/data/ship.scheme.ts` — `SHIPS` defines 12 ship variants; coordinates are normalized 0..1 anchor points for engine jets and extractors.
 - `src/utils/` — shared singletons/helpers:
   - `inject.ts`: custom DI (`inject`, `injector`, `@Injectable()`); resolves classes without explicit provider registration.
-  - `storage.local.ts`: singleton localStorage with dot-path keys; store name is currently `Maelrift` (legacy name, kept as-is).
+  - `storage.local.ts`: singleton localStorage with dot-path keys; store name is currently `Jettison` (legacy name, kept as-is).
   - `router.ts`: history-based router; `frame.ts`: `nextFrame()` yields until after paint (needed between Pixi loading steps).
 - `src/service/` — audio singletons: `toneService` (procedural WebAudio, no assets), `soundService` and `musicService` (buffer-based, depend on commented-out loader audio). `log` in `log.ts` is the preferred console wrapper.
 
 ## Project conventions
 
-- `docs/GDD.md` is the design spec; `docs/dev.md` is the living task plan.
-- On "next" prompt pick next available task from docs/dev.md, implement, mark as "done" (by changing docs/dev.md) and ask for review, testing.
+- `docs/GDD.md` is the design spec; `docs/pipeline.md` is the living task plan.
+- On "next" prompt pick next available task from docs/pipeline.md, implement, mark as "done" (by changing docs/pipeline.md) and ask for review, testing.
 - Use suggested_texture_name for missed textures: it will be replaced by dummy_texture until a new texture will be added.
 - Do not install new libraries without asking; implement small utilities or ask first.
-- Subtasks can be moved between tasks (by changing docs/dev.md).
+- Subtasks can be moved between tasks (by changing docs/pipeline.md).
 - Use the `log` service (`LogService`) for console output (greeting, loading, init, etc.) instead of raw `console.log`.
 - Do not perform `npm run build` verification.
 - Do not perform visual verification with `npm run dev`.

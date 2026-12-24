@@ -1,14 +1,15 @@
 import { Container, Graphics, Sprite, type Text } from 'pixi.js'
 
+import type { Indicator } from './types'
 import { COLOR } from '~/ui/const'
 import { createLabel } from '~/ui/label'
 import { clamp } from '~/utils/math'
 
 const PROPS = {
-  size: 84,
+  size: 72,
   segments: 12,
   radius: 36,
-  thickness: 6,
+  thickness: 10,
   start: Math.PI * 0.75,
   span: Math.PI * 1.5,
   gap: 0.02,
@@ -20,7 +21,7 @@ const PROPS = {
 type ArcSegmentState = 'off' | 'on' | 'gain' | 'lose'
 
 /** One segmented bottom arc gauge. New sections flash green, lost sections flash red. */
-export class StatArc extends Container {
+export class StatArc extends Container implements Indicator {
   private graphics = new Graphics()
   private icon: Sprite
   private valueText: Text
@@ -28,7 +29,7 @@ export class StatArc extends Container {
   private states: ArcSegmentState[] = new Array(PROPS.segments).fill('off')
   private timers: number[] = new Array(PROPS.segments).fill(0)
   private target = 0
-  public readonly dms = { width: PROPS.size, height: PROPS.size }
+  public readonly dms = { width: PROPS.size << 1, height: PROPS.size }
 
   constructor(alias: string, color: number) {
     super()

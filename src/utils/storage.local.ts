@@ -3,7 +3,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 export class StorageLocal {
   protected static _instance: StorageLocal;
-  protected static STORE_NAME = 'Maelrift';
+  protected static STORE_NAME = 'Jettison';
   protected _state: Record<string, unknown> = {};
 
   constructor() {
