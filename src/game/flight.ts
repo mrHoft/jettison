@@ -1,6 +1,7 @@
 import type { ShipStats } from '~/data/types'
 import { clamp } from '~/utils/math'
 import { CargoHold } from '~/game/cargo'
+import { PROPS } from '~/game/props'
 
 /** Flight controls consumed by the physics step. */
 export interface FlightControls {
@@ -24,17 +25,7 @@ export interface FlightTuning {
   cargoTurnPenalty: number
 }
 
-export const DEFAULT_FLIGHT_TUNING: FlightTuning = {
-  idleFuelBurn: 0.25,
-  thrustFuelBurn: 0.9,
-  brakeFuelBurn: 0.4,
-  generatorRate: 4,
-  cargoThrustPenalty: 0.35,
-  cargoTurnPenalty: 0.3,
-}
-
-/** Speed/turn multiplier applied when the fuel tank is empty. */
-export const NO_FUEL_EFFICIENCY = 0.5
+const { tuning: defaultTuning, noFuelEfficiency } = PROPS.flight
 
 export interface ShipBodyOptions {
   stats: ShipStats
@@ -63,7 +54,7 @@ export class ShipBody {
   constructor({ stats, tuning, cargo }: ShipBodyOptions) {
     this.stats = stats
     this.cargo = cargo ?? new CargoHold(stats.cargo)
-    this.tuning = { ...DEFAULT_FLIGHT_TUNING, ...tuning }
+    this.tuning = { ...defaultTuning, ...tuning }
     this.fuel = stats.fuel
     this.energy = stats.energy
     this.hull = stats.hull
@@ -106,7 +97,7 @@ export class ShipBody {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1)
     if (dt === 0) return
 
-    const efficiency = this.hasFuel ? 1 : NO_FUEL_EFFICIENCY
+    const efficiency = this.hasFuel ? 1 : noFuelEfficiency
     const load = this.cargo.loadRatio
     const thrustEfficiency = efficiency * (1 - load * this.tuning.cargoThrustPenalty)
     const turnEfficiency = efficiency * (1 - load * this.tuning.cargoTurnPenalty)

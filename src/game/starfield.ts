@@ -1,9 +1,9 @@
 import { Container, Graphics } from 'pixi.js'
 
+import { PROPS } from '~/game/props'
 import { Random } from '~/utils/random'
 
-const DOT_COUNT = 220
-const PARALLAX_FACTOR = 0.08
+const { dotCount, parallaxFactor } = PROPS.starfield
 
 interface StarDot {
   x: number
@@ -33,7 +33,7 @@ export class DeepStarfield extends Container {
     if (width <= 0 || height <= 0) return
 
     const rng = new Random(seed ^ 0x57a25)
-    for (let i = 0; i < DOT_COUNT; i += 1) {
+    for (let i = 0; i < dotCount; i += 1) {
       this.stars.push({
         x: rng.range(0, width),
         y: rng.range(0, height),
@@ -60,8 +60,8 @@ export class DeepStarfield extends Container {
   public parallax(shipX: number, shipY: number) {
     if (this.tileWidth <= 0 || this.tileHeight <= 0) return
     this.dots.position.set(
-      wrap(-shipX * PARALLAX_FACTOR, this.tileWidth),
-      wrap(-shipY * PARALLAX_FACTOR, this.tileHeight),
+      wrap(-shipX * parallaxFactor, this.tileWidth),
+      wrap(-shipY * parallaxFactor, this.tileHeight),
     )
   }
 }

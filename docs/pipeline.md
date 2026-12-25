@@ -74,12 +74,13 @@
   - setIntegrity(value:number /* 0-100*/).
 - Create UnitStats component with vertically placed indicators of available unit slots (include empty ones).
 - Place UnitStats at the right side of Space HUD, Hangar UI (no update logic in this task).
+- Sync UnitIndicator.setIcon with installing/removing modules (EquipmentPanel).
 - `src/ui/indicator/unit.ts` provides `UnitIndicator` (icon tile, masked heat gradient fill, integrity bar, one-shot red loss flash via ticker). `src/ui/unitStats.ts` provides `UnitStats` with one indicator per unit slot (including empty ones), mapped from unit type via `unitIcon()` in `src/data/units.ts`. Both screens initialize it on mount and position it in a right-side column (Hangar reserves a right gutter for its panels).
 
 ## Task 11: Extractors overheat
 - Make UnitStats to provide public unit: UnitIndicator[].
-- Sync UnitIndicator.setIcon with installing/removing modules (EquipmentPanel) and with module destroying (SpaceScreen).
-- Add extractors overheat logic. Working extractors must call UnitStats.unit[n].setHeat(value). Extractor with overheat value>=1 must stop and begin to cool down.
+- Sync UnitIndicator.setIcon with with module destroying (SpaceScreen).
+- Add extractors overheat logic. Working extractors must call UnitStats.unit[n].setHeat(value). Extractor with overheat value>=100 must stop and begin to cool down.
 - Make extractors to stop if no enough energy.
 
 ## Unit integrity

@@ -14,3 +14,4 @@
 - Make planets/asteroids to move twice slower.
 - Start with full energy.
 - Pick random star view.
+- Do not rotate stations.

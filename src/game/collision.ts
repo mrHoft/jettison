@@ -1,22 +1,16 @@
 import type { Unit } from '~/data/types'
 import type { AsteroidField } from '~/game/asteroidField'
+import { PROPS } from '~/game/props'
 import type { PlayerShip } from '~/game/player'
 
-/** Collision tuning shared by ship-vs-asteroid resolution. */
-export const COLLISION_TUNING = {
-  /** Impacts slower than this (px/s) do not damage the hull. */
-  minImpactSpeed: 30,
-  /** Hull damage per px/s above the minimum impact speed. */
-  damagePerSpeed: 0.45,
-  /** Relative impact speed (px/s) that also tears off units on the hit side. */
-  destroyImpactSpeed: 180,
-  /** Fraction of normal velocity reflected back into the ship. */
-  restitution: 0.45,
-  /** Fraction of the bounce impulse transferred to the asteroid. */
-  asteroidPush: 0.15,
-  /** Asteroid sprite radius is slightly larger than its solid hull. */
-  asteroidRadiusFactor: 0.85,
-}
+const {
+  minImpactSpeed,
+  damagePerSpeed,
+  destroyImpactSpeed,
+  restitution,
+  asteroidPush,
+  asteroidRadiusFactor,
+} = PROPS.collision
 
 export interface CollisionResult {
   impactSpeed: number
@@ -35,7 +29,7 @@ export function resolveShipAsteroidCollisions(ship: PlayerShip, field: AsteroidF
 
     const dx = body.x - asteroid.x
     const dy = body.y - asteroid.y
-    const minDistance = asteroid.radius * COLLISION_TUNING.asteroidRadiusFactor + shipRadius
+    const minDistance = asteroid.radius * asteroidRadiusFactor + shipRadius
     const distanceSq = dx * dx + dy * dy
     if (distanceSq >= minDistance * minDistance) continue
 
@@ -55,20 +49,20 @@ export function resolveShipAsteroidCollisions(ship: PlayerShip, field: AsteroidF
     if (normalSpeed >= 0) continue
 
     const impactSpeed = -normalSpeed
-    const bounce = (1 + COLLISION_TUNING.restitution) * impactSpeed
+    const bounce = (1 + restitution) * impactSpeed
     body.vx += nx * bounce
     body.vy += ny * bounce
-    asteroid.vx -= nx * bounce * COLLISION_TUNING.asteroidPush
-    asteroid.vy -= ny * bounce * COLLISION_TUNING.asteroidPush
+    asteroid.vx -= nx * bounce * asteroidPush
+    asteroid.vy -= ny * bounce * asteroidPush
 
     const damage =
-      impactSpeed > COLLISION_TUNING.minImpactSpeed
-        ? (impactSpeed - COLLISION_TUNING.minImpactSpeed) * COLLISION_TUNING.damagePerSpeed
+      impactSpeed > minImpactSpeed
+        ? (impactSpeed - minImpactSpeed) * damagePerSpeed
         : 0
     if (damage > 0) body.damage(damage)
 
     const destroyedUnits =
-      impactSpeed >= COLLISION_TUNING.destroyImpactSpeed
+      impactSpeed >= destroyImpactSpeed
         ? ship.destroyUnitsOnSide(-nx, -ny)
         : []
 

@@ -1,0 +1,133 @@
+import type { HazardKind, SectorKind } from '~/data/types'
+
+/**
+ * Central registry of gameplay tuning constants, grouped by owning system.
+ * Seeds and math utilities (TAU, default seeds) stay local to their modules.
+ */
+export const PROPS = {
+  /** Procedural star-system generation. */
+  system: {
+    baseAsteroidCount: 24,
+    planetCount: { open: 3, loose: 4, dense: 5 } as Record<SectorKind, number>,
+    densityMultiplier: { open: 1, loose: 1.8, dense: 2.6 } as Record<SectorKind, number>,
+    kindWeights: [
+      ['open', 0.45],
+      ['loose', 0.35],
+      ['dense', 0.2],
+    ] as ReadonlyArray<readonly [SectorKind, number]>,
+  },
+  /** Asteroid rendering and debris physics. */
+  asteroid: {
+    /** Asteroid frames are 200 px wide; this turns collision radius into sprite scale. */
+    spriteScalePerRadius: 0.0125,
+    chunkDrag: 0.7,
+  },
+  /** Asteroid belt population and debris scatter. */
+  asteroidField: {
+    asteroidRadius: 64,
+    directions: [
+      [1, 0],
+      [0.7, 0.7],
+      [0, 1],
+      [-0.7, 0.7],
+      [-1, 0],
+      [-0.7, -0.7],
+      [0, -1],
+      [0.7, -0.7],
+    ] as ReadonlyArray<readonly [number, number]>,
+  },
+  /** Deep background starfield. */
+  starfield: {
+    dotCount: 220,
+    parallaxFactor: 0.08,
+  },
+  /** Ship engine jet animation. */
+  shipView: {
+    jetFrames: Array.from({ length: 8 }, (_, index) => `jet_stream_${String(index + 1).padStart(2, '0')}`),
+  },
+  /** Autopilot steering and arrival behavior. */
+  autopilot: {
+    turnGain: 2.6,
+    cruiseSpeed: 230,
+    arriveFactor: 0.75,
+    brakeDistanceFactor: 0.45,
+    facingThreshold: 0.6,
+    velocityDeadband: 1,
+    fullThrustError: 40,
+    fullSteerError: 8,
+    brakeMinSpeed: 20,
+    brakeFullError: 80,
+  },
+  /** Player ship defaults and collision/impact thresholds. */
+  player: {
+    defaultUnitLoadout: ['extractor1', 'tractor1'],
+    defaultModuleLoadout: ['auto_repair1'],
+    shipCollisionRadius: 38,
+    sideImpactMargin: 6,
+  },
+  /** Ship flight physics and resource tuning. */
+  flight: {
+    tuning: {
+      idleFuelBurn: 0.25,
+      thrustFuelBurn: 0.9,
+      brakeFuelBurn: 0.4,
+      generatorRate: 4,
+      cargoThrustPenalty: 0.35,
+      cargoTurnPenalty: 0.3,
+    },
+    noFuelEfficiency: 0.5,
+  },
+  /** Player progression tuning. */
+  profile: {
+    weightEfficiencyLoss: 0.0015,
+    minWeightEfficiency: 0.75,
+  },
+  /** Ship-vs-asteroid collision resolution. */
+  collision: {
+    minImpactSpeed: 30,
+    damagePerSpeed: 0.45,
+    destroyImpactSpeed: 180,
+    restitution: 0.45,
+    asteroidPush: 0.15,
+    asteroidRadiusFactor: 0.85,
+  },
+  /** Tractor beam collection. */
+  tractor: {
+    collectRadius: 26,
+    maxChunkSpeed: 260,
+  },
+  /** Environmental hazards. */
+  hazards: {
+    kinds: ['radiation', 'meteor-shower'] as readonly HazardKind[],
+    radiation: {
+      lengthFactor: 1.5,
+      thicknessFactor: 0.2,
+      rotation: Math.PI / 4,
+      color: 0xff5733,
+      drain: 8,
+      firstDelay: [14, 26] as [number, number], // seconds
+      duration: [12, 21] as [number, number],
+      cooldown: [18, 32] as [number, number],
+      speedRange: [25, 45] as [number, number],
+    },
+    shower: {
+      firstDelay: [22, 34] as [number, number],
+      duration: [3.5, 5.5] as [number, number],
+      cooldown: [20, 35] as [number, number],
+    },
+    meteor: {
+      hitInterval: [0.75, 1.5] as [number, number],
+      damage: [10, 20] as [number, number],
+      spawnRate: 16,
+      life: 2.6,
+    },
+  },
+  /** Shared world state fallbacks. */
+  world: {
+    defaultDockTarget: {
+      kind: 'station' as const,
+      name: 'Orbital Station',
+      description: 'Docking Bay 04 · Systems nominal',
+    },
+  },
+}

@@ -7,8 +7,7 @@ import { UNITS } from '~/data/units'
 import { UPGRADES, UPGRADE_ORDER, UPGRADE_STEPS, upgradeCost, type UpgradeStat } from '~/data/upgrades'
 import { clamp } from '~/utils/math'
 import { CargoHold } from '~/game/cargo'
-import { DEFAULT_FLIGHT_TUNING } from '~/game/flight'
-import { DEFAULT_MODULE_LOADOUT, DEFAULT_UNIT_LOADOUT } from '~/game/player'
+import { PROPS } from '~/game/props'
 
 export type ShipPurchaseResult = 'bought' | 'selected' | 'poor' | 'cargo' | 'unknown'
 export type EquipmentKind = 'unit' | 'module'
@@ -18,8 +17,8 @@ export type UpgradeResult = 'bought' | 'max' | 'poor'
 type Slots = (string | null)[]
 type UpgradeLevels = Record<UpgradeStat, number>
 
-const WEIGHT_EFFICIENCY_LOSS = 0.0015
-const MIN_WEIGHT_EFFICIENCY = 0.75
+const { weightEfficiencyLoss, minWeightEfficiency } = PROPS.profile
+const { defaultUnitLoadout, defaultModuleLoadout } = PROPS.player
 
 function createUpgradeLevels(): UpgradeLevels {
   const levels = {} as UpgradeLevels
@@ -91,7 +90,7 @@ class PlayerProfile {
       stats[stat] += UPGRADES[stat].step * levels[stat]
     }
     if (ship.id === this.activeShipId) {
-      const efficiency = clamp(1 - this.weight * WEIGHT_EFFICIENCY_LOSS, MIN_WEIGHT_EFFICIENCY, 1)
+      const efficiency = clamp(1 - this.weight * weightEfficiencyLoss, minWeightEfficiency, 1)
       stats.thrust = (stats.thrust * efficiency) | 0
       stats.turn = ((stats.turn * efficiency * 100) | 0) / 100
     }
@@ -101,7 +100,7 @@ class PlayerProfile {
 
   /** Total energy restored per second by the active ship's generator(s). */
   public get energyGeneration(): number {
-    let generation = DEFAULT_FLIGHT_TUNING.generatorRate
+    let generation = PROPS.flight.tuning.generatorRate
     for (const id of this.units) {
       const unit = id ? UNITS[id] : null
       if (unit?.type === 'generator') generation += unit.power ?? 0
@@ -413,11 +412,11 @@ class PlayerProfile {
   }
 
   private installDefaults() {
-    DEFAULT_UNIT_LOADOUT.forEach((id, slot) => {
+    defaultUnitLoadout.forEach((id, slot) => {
       if (slot < this.units.length && UNITS[id]) this.units[slot] = id
       else this.addStored('unit', id, 1)
     })
-    DEFAULT_MODULE_LOADOUT.forEach((id, slot) => {
+    defaultModuleLoadout.forEach((id, slot) => {
       if (slot < this.modules.length && MODULES[id]) this.modules[slot] = id
       else this.addStored('module', id, 1)
     })

@@ -8,16 +8,10 @@ import { UNITS } from '~/data/units'
 import type { ControlState } from '~/input/input'
 import type { CargoHold } from '~/game/cargo'
 import { ShipBody, type FlightControls, type FlightTuning } from '~/game/flight'
+import { PROPS } from '~/game/props'
 import { ShipView } from '~/game/shipView'
 
-/** Starter loadout used for a fresh profile. */
-export const DEFAULT_UNIT_LOADOUT = ['extractor1', 'tractor1']
-export const DEFAULT_MODULE_LOADOUT = ['auto_repair1']
-
-/** Collision radius in ship-frame pixels (before display scale). */
-const SHIP_COLLISION_RADIUS = 38
-/** Minimum local anchor projection (px) for a slot to count as on the impacted side. */
-const SIDE_IMPACT_MARGIN = 6
+const { defaultUnitLoadout, defaultModuleLoadout, shipCollisionRadius, sideImpactMargin } = PROPS.player
 
 /** Player ship entity: physics body, fitted units, cargo and Pixi view. */
 export class PlayerShip extends Container {
@@ -32,8 +26,8 @@ export class PlayerShip extends Container {
 
   constructor(
     shipId = DEFAULT_SHIP_ID,
-    unitIds: readonly (string | null)[] = DEFAULT_UNIT_LOADOUT,
-    moduleIds: readonly (string | null)[] = DEFAULT_MODULE_LOADOUT,
+    unitIds: readonly (string | null)[] = defaultUnitLoadout,
+    moduleIds: readonly (string | null)[] = defaultModuleLoadout,
     cargo?: CargoHold,
     stats?: ShipStats,
     tuning?: Partial<FlightTuning>,
@@ -66,7 +60,7 @@ export class PlayerShip extends Container {
   }
 
   public get collisionRadius(): number {
-    return SHIP_COLLISION_RADIUS * this.scale.x
+    return shipCollisionRadius * this.scale.x
   }
 
   /**
@@ -88,7 +82,7 @@ export class PlayerShip extends Container {
       if (!anchor) continue
       const local = anchorToLocal(anchor)
       const alignment = local.x * localX + local.y * localY
-      if (alignment <= SIDE_IMPACT_MARGIN) continue
+      if (alignment <= sideImpactMargin) continue
       destroyed.push(this.units[i])
       this.units.splice(i, 1)
       this.unitSlots.splice(i, 1)

@@ -2,6 +2,7 @@ import { Container } from 'pixi.js'
 
 import { MINERALS } from '~/data/minerals'
 import type { BeltSpec, Mineral, StarSystem } from '~/data/types'
+import { PROPS } from '~/game/props'
 import { Random } from '~/utils/random'
 import { Asteroid, LooseMineral } from '~/game/obj/asteroid'
 
@@ -9,18 +10,7 @@ const MINERAL_LIST = Object.values(MINERALS)
 const MINERAL_WEIGHT = MINERAL_LIST.reduce((sum, mineral) => sum + mineral.rarity, 0)
 const DEFAULT_SEED = 0x5eed1234
 const TAU = 6.283185307179586
-const ASTEROID_RADIUS = 64
-
-const DIRECTIONS: ReadonlyArray<readonly [number, number]> = [
-  [1, 0],
-  [0.7, 0.7],
-  [0, 1],
-  [-0.7, 0.7],
-  [-1, 0],
-  [-0.7, -0.7],
-  [0, -1],
-  [0.7, -0.7],
-]
+const { asteroidRadius, directions } = PROPS.asteroidField
 
 /** Owns orbiting belt asteroids and loose mineral chunks for the space screen. */
 export class AsteroidField extends Container {
@@ -69,7 +59,7 @@ export class AsteroidField extends Container {
   public dropMineral(mineralId: string, x: number, y: number, baseVx = 0, baseVy = 0): LooseMineral {
     const mineral = MINERALS[mineralId] ?? MINERAL_LIST[0]
     const chunk = new LooseMineral(mineral, this.rng)
-    const direction = DIRECTIONS[this.rng.int(0, DIRECTIONS.length - 1)]
+    const direction = directions[this.rng.int(0, directions.length - 1)]
     const speed = this.rng.range(12, 36)
     chunk.position.set(x, y)
     chunk.vx = baseVx + direction[0] * speed
@@ -90,7 +80,7 @@ export class AsteroidField extends Container {
     const mineral = this.pickMineral(rng)
     const amount = rng.int(6, 16) + (mineral.size - 1) * 2
     const sizeFactor = rng.range(0.78, 1.28)
-    const radius = (ASTEROID_RADIUS + amount * 1.3) * sizeFactor * 0.2
+    const radius = (asteroidRadius + amount * 1.3) * sizeFactor * 0.2
 
     const asteroid = new Asteroid(mineral, amount, radius, rng)
     const orbitRadius = belt.radius + rng.range(-belt.width * 0.5, belt.width * 0.5)

@@ -1,17 +1,12 @@
 import { Container, Graphics, Sprite } from 'pixi.js'
 
+import { SPACE_OBJECTS } from '~/data/spaceObjects'
 import type { Mineral } from '~/data/types'
+import { PROPS } from '~/game/props'
 import type { Random } from '~/utils/random'
 
-const ASTEROID_FRAMES = [
-  'asteroid01', 'asteroid02', 'asteroid03', 'asteroid04',
-  'asteroid05', 'asteroid06', 'asteroid07', 'asteroid08',
-  'asteroid09', 'asteroid10', 'asteroid11', 'asteroid12',
-]
-
-/** Asteroid frames are 200 px wide; this turns collision radius into sprite scale. */
-const SPRITE_SCALE_PER_RADIUS = 0.0125
 const TAU = 6.283185307179586
+const { spriteScalePerRadius, chunkDrag } = PROPS.asteroid
 
 /** Mineable asteroid holding one mineral type. */
 export class Asteroid extends Container {
@@ -36,10 +31,11 @@ export class Asteroid extends Container {
     this.radius = radius
     this.rotation = rng.range(0, TAU)
 
-    const frame = ASTEROID_FRAMES[rng.int(0, ASTEROID_FRAMES.length - 1)]
+    const alias = SPACE_OBJECTS.asteroid.alias
+    const frame = alias[rng.int(0, alias.length - 1)]
     const sprite = Sprite.from(frame)
     sprite.anchor.set(0.5)
-    sprite.scale.set(radius * SPRITE_SCALE_PER_RADIUS)
+    sprite.scale.set(radius * spriteScalePerRadius)
     this.addChild(sprite)
   }
 
@@ -81,8 +77,6 @@ export class Asteroid extends Container {
   }
 }
 
-const CHUNK_DRAG = 0.7
-
 /** Loose mineral chunk waiting to be pulled in by a tractor beam. */
 export class LooseMineral extends Container {
   public readonly mineralId: string
@@ -112,7 +106,7 @@ export class LooseMineral extends Container {
   public update(deltaSeconds: number) {
     this.x += this.vx * deltaSeconds
     this.y += this.vy * deltaSeconds
-    const drag = 1 - CHUNK_DRAG * deltaSeconds
+    const drag = 1 - chunkDrag * deltaSeconds
     this.vx *= drag
     this.vy *= drag
     this.rotation += deltaSeconds * 0.9

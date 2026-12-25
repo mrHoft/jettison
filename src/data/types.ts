@@ -147,7 +147,6 @@ export interface StarSystem {
   kind: SectorKind
   seed: number
   starFrame: string
-  starColor: number
   starRadius: number
   planets: PlanetSpec[]
   stations: StationSpec[]

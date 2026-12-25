@@ -2,29 +2,35 @@ import { Container, Graphics } from 'pixi.js'
 
 import type { HazardKind } from '~/data/types'
 import { Random } from '~/utils/random'
+import { PROPS } from '~/game/props'
 import type { PlayerShip } from '~/game/player'
 
 const HAZARD_SEED = 0x0badc0de
 
-/** Rectangular radiation wave dimensions relative to the viewport. */
-const RADIATION_LENGTH_FACTOR = 1.5
-const RADIATION_THICKNESS_FACTOR = 0.2
-const RADIATION_ROTATION = Math.PI / 4
-const RADIATION_COLOR = 0xff5733
-/** Energy drained per second while inside the radiation anomaly. */
-const RADIATION_DRAIN = 8
-const RADIATION_FIRST_DELAY: [number, number] = [14, 26]
-const RADIATION_DURATION: [number, number] = [12, 21]
-const RADIATION_COOLDOWN: [number, number] = [18, 32]
-const RADIATION_SPEED_RANGE: [number, number] = [25, 45]
-
-const SHOWER_FIRST_DELAY: [number, number] = [22, 34]
-const SHOWER_DURATION: [number, number] = [3.5, 5.5]
-const SHOWER_COOLDOWN: [number, number] = [20, 35]
-const METEOR_HIT_INTERVAL: [number, number] = [0.75, 1.5]
-const METEOR_DAMAGE: [number, number] = [10, 20]
-const METEOR_SPAWN_RATE = 16
-const METEOR_LIFE = 2.6
+const {
+  radiation: {
+    lengthFactor: radiationLengthFactor,
+    thicknessFactor: radiationThicknessFactor,
+    rotation: radiationRotation,
+    color: radiationColor,
+    drain: radiationDrain,
+    firstDelay: radiationFirstDelay,
+    duration: radiationDuration,
+    cooldown: radiationCooldown,
+    speedRange: radiationSpeedRange,
+  },
+  shower: {
+    firstDelay: showerFirstDelay,
+    duration: showerDuration,
+    cooldown: showerCooldown,
+  },
+  meteor: {
+    hitInterval: meteorHitInterval,
+    damage: meteorDamage,
+    spawnRate: meteorSpawnRate,
+    life: meteorLife,
+  },
+} = PROPS.hazards
 
 interface MeteorStreak {
   x: number
@@ -75,12 +81,12 @@ export class HazardSystem extends Container {
 
   constructor(options: HazardOptions = {}) {
     super()
-    const kinds: HazardKind[] = options.kinds ?? ['radiation', 'meteor-shower']
+    const kinds: HazardKind[] = options.kinds ?? [...PROPS.hazards.kinds]
     this.kinds = new Set(kinds)
     this.rng = new Random(options.seed ?? HAZARD_SEED)
-    this.nextRadiation = this.rng.range(RADIATION_FIRST_DELAY[0], RADIATION_FIRST_DELAY[1])
-    this.nextShower = this.rng.range(SHOWER_FIRST_DELAY[0], SHOWER_FIRST_DELAY[1])
-    this.radiation.rotation = RADIATION_ROTATION
+    this.nextRadiation = this.rng.range(radiationFirstDelay[0], radiationFirstDelay[1])
+    this.nextShower = this.rng.range(showerFirstDelay[0], showerFirstDelay[1])
+    this.radiation.rotation = radiationRotation
     this.addChild(this.radiation, this.graphics)
   }
 
@@ -135,9 +141,9 @@ export class HazardSystem extends Container {
       this.nextRadiation -= dt
       if (this.nextRadiation > 0) return
       this.radiationActive = true
-      this.radiationLeft = this.rng.range(RADIATION_DURATION[0], RADIATION_DURATION[1])
+      this.radiationLeft = this.rng.range(radiationDuration[0], radiationDuration[1])
       this.radX = this.rng.range(0, this.viewWidth)
-      const speed = this.rng.range(RADIATION_SPEED_RANGE[0], RADIATION_SPEED_RANGE[1])
+      const speed = this.rng.range(radiationSpeedRange[0], radiationSpeedRange[1])
       this.radVx = this.rng.next() < 0.5 ? -speed : speed
     }
 
@@ -146,21 +152,21 @@ export class HazardSystem extends Container {
     this.wrapRadiation()
 
     // The ship stays centered on screen, so hazards test the viewport center.
-    const halfLength = this.viewWidth * RADIATION_LENGTH_FACTOR * 0.5
-    const halfThickness = this.viewHeight * RADIATION_THICKNESS_FACTOR * 0.5
+    const halfLength = this.viewWidth * radiationLengthFactor * 0.5
+    const halfThickness = this.viewHeight * radiationThicknessFactor * 0.5
     const dx = this.viewWidth * 0.5 - this.radX
     const dy = this.viewHeight * 0.5 - this.radY
-    const cos = Math.cos(RADIATION_ROTATION)
-    const sin = Math.sin(RADIATION_ROTATION)
+    const cos = Math.cos(radiationRotation)
+    const sin = Math.sin(radiationRotation)
     const localX = dx * cos + dy * sin
     const localY = -dx * sin + dy * cos
     if (Math.abs(localX) <= halfLength && Math.abs(localY) <= halfThickness) {
-      this.radiationDrain = RADIATION_DRAIN
+      this.radiationDrain = radiationDrain
     }
 
     if (this.radiationLeft <= 0) {
       this.radiationActive = false
-      this.nextRadiation = this.rng.range(RADIATION_COOLDOWN[0], RADIATION_COOLDOWN[1])
+      this.nextRadiation = this.rng.range(radiationCooldown[0], radiationCooldown[1])
     }
   }
 
@@ -169,13 +175,13 @@ export class HazardSystem extends Container {
       this.nextShower -= dt
       if (this.nextShower > 0) return
       this.showerActive = true
-      this.showerLeft = this.rng.range(SHOWER_DURATION[0], SHOWER_DURATION[1])
-      this.hitTimer = this.rng.range(METEOR_HIT_INTERVAL[0], METEOR_HIT_INTERVAL[1])
+      this.showerLeft = this.rng.range(showerDuration[0], showerDuration[1])
+      this.hitTimer = this.rng.range(meteorHitInterval[0], meteorHitInterval[1])
       this.meteorAccumulator = 0
     }
 
     this.showerLeft -= dt
-    this.meteorAccumulator += METEOR_SPAWN_RATE * dt
+    this.meteorAccumulator += meteorSpawnRate * dt
     while (this.meteorAccumulator >= 1) {
       this.meteorAccumulator -= 1
       this.spawnMeteor()
@@ -183,14 +189,14 @@ export class HazardSystem extends Container {
 
     this.hitTimer -= dt
     while (this.hitTimer <= 0) {
-      this.hitTimer += this.rng.range(METEOR_HIT_INTERVAL[0], METEOR_HIT_INTERVAL[1])
-      const damage = this.rng.range(METEOR_DAMAGE[0], METEOR_DAMAGE[1])
+      this.hitTimer += this.rng.range(meteorHitInterval[0], meteorHitInterval[1])
+      const damage = this.rng.range(meteorDamage[0], meteorDamage[1])
       this.hullDamage += ship.body.damage(damage)
     }
 
     if (this.showerLeft <= 0) {
       this.showerActive = false
-      this.nextShower = this.rng.range(SHOWER_COOLDOWN[0], SHOWER_COOLDOWN[1])
+      this.nextShower = this.rng.range(showerCooldown[0], showerCooldown[1])
     }
   }
 
@@ -211,7 +217,7 @@ export class HazardSystem extends Container {
       vy,
       tailX: -(vx / speed) * length,
       tailY: -(vy / speed) * length,
-      life: METEOR_LIFE,
+      life: meteorLife,
     })
   }
 
@@ -229,7 +235,7 @@ export class HazardSystem extends Container {
 
   private wrapRadiation() {
     if (this.viewWidth <= 0 || this.viewHeight <= 0) return
-    const margin = this.viewHeight * RADIATION_THICKNESS_FACTOR * 0.5
+    const margin = this.viewHeight * radiationThicknessFactor * 0.5
     const span = this.viewWidth + margin * 2
     if (this.radX < -margin) this.radX += span
     else if (this.radX > this.viewWidth + margin) this.radX -= span
@@ -244,20 +250,20 @@ export class HazardSystem extends Container {
     radiation.visible = false
     if (this.kinds.has('radiation') && this.radiationActive && this.viewWidth > 0 && this.viewHeight > 0) {
       const pulse = 0.5 + 0.5 * Math.sin(this.time * 3)
-      const length = this.viewWidth * RADIATION_LENGTH_FACTOR
-      const thickness = this.viewHeight * RADIATION_THICKNESS_FACTOR
+      const length = this.viewWidth * radiationLengthFactor
+      const thickness = this.viewHeight * radiationThicknessFactor
       radiation.visible = true
       radiation.position.set(this.radX, this.radY)
       radiation
         .rect(-length * 0.5, -thickness * 0.5, length, thickness)
-        .fill({ color: RADIATION_COLOR, alpha: 0.035 + 0.025 * pulse })
+        .fill({ color: radiationColor, alpha: 0.035 + 0.025 * pulse })
       radiation
         .rect(-length * 0.5, -thickness * 0.5, length, thickness)
-        .stroke({ width: 2, color: RADIATION_COLOR, alpha: 0.16 + 0.1 * pulse })
+        .stroke({ width: 2, color: radiationColor, alpha: 0.16 + 0.1 * pulse })
       if (this.inRadiation) {
         radiation
           .rect(-length * 0.4, -thickness * 0.2, length * 0.8, thickness * 0.4)
-          .stroke({ width: 1, color: RADIATION_COLOR, alpha: 0.175 * pulse })
+          .stroke({ width: 1, color: radiationColor, alpha: 0.175 * pulse })
       }
     }
 

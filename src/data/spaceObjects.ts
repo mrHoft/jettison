@@ -1,0 +1,51 @@
+export const SPACE_OBJECTS = {
+  star: {
+    alias: ['star1', 'star2'],
+    // colors: [0xffd27a, 0xffb36b, 0xfff1c9, 0xff8f6b, 0xa8d8ff],
+    animation: {
+      frames: 14,
+      frameTime: 90,
+      spriteRadius: 100,
+    },
+  },
+  planet: {
+    alias: Array.from({ length: 15 }, (_, index) => `planet${String(index + 1).padStart(2, '0')}`),
+    names: [
+      'Verdant Prime', 'Aurelia', 'Mirefall', 'Cinderholm',
+      'Thalassa', 'Erebus II', 'Solace', 'Nyxara',
+      'Kestrel Minor', 'Tycho IV', 'Halcyon', 'Vesper',
+      'Oberon', 'Sable', 'Lyra', 'Zephyr',
+    ],
+    habitableDescriptions: [
+      'Habitable world · Landing pad open',
+      'Frontier colony · Rare goods market',
+      'Temperate moon · Quiet harbor',
+      'Outpost settlement · Fuel available',
+    ],
+    barrenDescriptions: [
+      'Barren world · No landing sites',
+      'Uninhabitable rock · Orbit only',
+      'Toxic atmosphere · No landing sites',
+      'Frozen crust · Orbit only',
+    ],
+  },
+  asteroid: {
+    alias: Array.from({ length: 16 }, (_, index) => `asteroid${String(index + 1).padStart(2, '0')}`)
+  },
+  satellite: {
+    alias: ['satellite01', 'satellite02'],
+  },
+  station: {
+    alias: Array.from({ length: 8 }, (_, index) => `station${String(index + 1).padStart(2, '0')}`),
+    names: [
+      'Helios Orbital', 'Kestrel Anchorage', 'Tycho Docks', 'Orion Waypoint',
+      'Solace Harbor', 'Vesper Gate', 'Cinder Exchange', 'Nyx Bastion',
+    ],
+    descriptions: [
+      'Docking Bay 04 · Systems nominal',
+      'Trade concourse · Fuel depot online',
+      'Repair cradle ready · Clearance granted',
+      'Customs beacon active · Welcome aboard',
+    ],
+  },
+}

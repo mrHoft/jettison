@@ -1,14 +1,10 @@
 import { Application, Container, Sprite, Texture } from 'pixi.js'
 import type { DestroyOptions, Ticker } from 'pixi.js'
 
+import { SPACE_OBJECTS } from '~/data/spaceObjects'
 import { inject } from '~/utils/inject'
 
-const PROPS = {
-  names: ['star1', 'star2'],
-  frames: 14,
-  frameTime: 90,
-  spriteRadius: 100,
-}
+const { alias, animation: { frames, frameTime, spriteRadius } } = SPACE_OBJECTS.star
 
 /** Animated central star built from a `${name}_01`..`${name}_14` texture set. */
 export class SystemStar extends Container {
@@ -21,18 +17,18 @@ export class SystemStar extends Container {
 
   constructor(name: string, radius: number) {
     super()
-    if (!PROPS.names.includes(name)) {
-      throw new Error(`Unknown star "${name}". Expected one of: ${PROPS.names.join(', ')}`)
+    if (!alias.includes(name)) {
+      throw new Error(`Unknown star "${name}". Expected one of: ${alias.join(', ')}`)
     }
 
     this.frames = []
-    for (let n = 1; n <= PROPS.frames; n += 1) {
+    for (let n = 1; n <= frames; n += 1) {
       this.frames.push(Texture.from(`${name}_${n.toString().padStart(2, '0')}`))
     }
 
     this.sprite = new Sprite(this.frames[0])
     this.sprite.anchor.set(0.5)
-    this.sprite.scale.set(radius / PROPS.spriteRadius)
+    this.sprite.scale.set(radius / spriteRadius)
     this.addChild(this.sprite)
   }
 
@@ -50,8 +46,8 @@ export class SystemStar extends Container {
 
   private readonly tick = (ticker: Ticker) => {
     this.elapsed += ticker.deltaMS
-    while (this.elapsed >= PROPS.frameTime) {
-      this.elapsed -= PROPS.frameTime
+    while (this.elapsed >= frameTime) {
+      this.elapsed -= frameTime
       this.frameIndex = (this.frameIndex + 1) % this.frames.length
       this.sprite.texture = this.frames[this.frameIndex]
     }

@@ -1,4 +1,5 @@
 import type { StarSystem } from '~/data/types'
+import { PROPS } from '~/game/props'
 
 export type DockKind = 'station' | 'planet'
 
@@ -8,14 +9,10 @@ export interface DockTarget {
   description: string
 }
 
-const DEFAULT_DOCK_TARGET: DockTarget = {
-  kind: 'station',
-  name: 'Orbital Station',
-  description: 'Docking Bay 04 · Systems nominal',
-}
+const defaultDockTarget: DockTarget = PROPS.world.defaultDockTarget
 
 let currentSystem: StarSystem | null = null
-let dockTarget: DockTarget = DEFAULT_DOCK_TARGET
+let dockTarget: DockTarget = defaultDockTarget
 
 /** Session-level world state shared between the space and hangar screens. */
 export const world = {
@@ -29,6 +26,6 @@ export const world = {
     return dockTarget
   },
   set dockTarget(target: DockTarget | null) {
-    dockTarget = target ?? DEFAULT_DOCK_TARGET
+    dockTarget = target ?? defaultDockTarget
   },
 }

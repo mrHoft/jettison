@@ -2,17 +2,15 @@ import { Container, Sprite, Texture } from 'pixi.js'
 
 import { anchorToLocal, type EngineAnchor, type ShipScheme } from '~/data/ship.scheme'
 import type { FlightControls } from '~/game/flight'
+import { PROPS } from '~/game/props'
 import { clamp } from '~/utils/math'
 
-const JET_FRAME_NAMES = [
-  'jet_stream_01', 'jet_stream_02', 'jet_stream_03', 'jet_stream_04',
-  'jet_stream_05', 'jet_stream_06', 'jet_stream_07', 'jet_stream_08',
-]
+const { jetFrames: jetFrameAliases } = PROPS.shipView
 
 let jetFrames: Texture[] | null = null
 
 function getJetFrames(): Texture[] {
-  if (!jetFrames) jetFrames = JET_FRAME_NAMES.map(name => Texture.from(name))
+  if (!jetFrames) jetFrames = jetFrameAliases.map(alias => Texture.from(alias))
   return jetFrames
 }
 

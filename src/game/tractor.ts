@@ -2,9 +2,9 @@ import type { Unit } from '~/data/types'
 import type { LooseMineral } from '~/game/obj/asteroid'
 import type { AsteroidField } from '~/game/asteroidField'
 import type { ShipBody } from '~/game/flight'
+import { PROPS } from '~/game/props'
 
-const COLLECT_RADIUS = 26
-const MAX_CHUNK_SPEED = 260
+const { collectRadius, maxChunkSpeed } = PROPS.tractor
 
 /**
  * Tractor beam. Automatically pulls the nearest collectible loose mineral in
@@ -65,12 +65,12 @@ export class TractorSystem {
     nearest.vy += (dy / distance) * power * deltaSeconds
 
     const speed = Math.hypot(nearest.vx, nearest.vy)
-    if (speed > MAX_CHUNK_SPEED) {
-      nearest.vx = (nearest.vx / speed) * MAX_CHUNK_SPEED
-      nearest.vy = (nearest.vy / speed) * MAX_CHUNK_SPEED
+    if (speed > maxChunkSpeed) {
+      nearest.vx = (nearest.vx / speed) * maxChunkSpeed
+      nearest.vy = (nearest.vy / speed) * maxChunkSpeed
     }
 
-    if (distance <= COLLECT_RADIUS) {
+    if (distance <= collectRadius) {
       const added = ship.cargo.add(nearest.mineralId, nearest.amount)
       if (added > 0) {
         field.removeChunk(nearest)

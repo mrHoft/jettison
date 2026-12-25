@@ -16,8 +16,11 @@ export const assetsTexture: ResolvedAsset[] = [
   // Asteroid
   { alias: 'asteroid_set', src: '/assets/asteroid_set.png' },
   // Planet
-  { alias: 'planet_set', src: '/assets/planet_set.png' },
+  { alias: 'planet_set1', src: '/assets/planet_set1.png' },
+  { alias: 'planet_set2', src: '/assets/planet_set2.png' },
   { alias: 'satellite_set', src: '/assets/satellite_set.png' },
+  // Station
+  { alias: 'station_set', src: '/assets/station_set.png' },
   // Hangar
   { alias: 'hangar_empty', src: '/assets/hangar/hangar_empty.jpg' },
   { alias: 'hangar_ship01', src: '/assets/hangar/hangar_ship01.jpg' },
