@@ -1,4 +1,4 @@
-import type { SectorConfig, SectorKind } from './types'
+import type { SectorConfig, SectorKind } from '~/data/types'
 
 export const SECTOR_KINDS: Record<SectorKind, SectorConfig> = {
   open: {

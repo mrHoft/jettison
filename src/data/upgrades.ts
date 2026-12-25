@@ -1,4 +1,4 @@
-import type { ShipStats } from './types'
+import type { ShipStats } from '~/data/types'
 
 /** Number of upgrade levels available for each base stat. */
 export const UPGRADE_STEPS = 8

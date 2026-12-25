@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js'
 
-import type { Indicator } from './types'
-import type { CargoSection } from './types'
+import type { Indicator } from '~/ui/indicator/types'
+import type { CargoSection } from '~/ui/indicator/types'
 import { COLOR } from '~/ui/const'
 import { clamp } from '~/utils/math'
 

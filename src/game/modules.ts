@@ -1,5 +1,5 @@
-import type { Module } from '../data/types'
-import type { ShipBody } from './flight'
+import type { Module } from '~/data/types'
+import type { ShipBody } from '~/game/flight'
 
 /**
  * Runs passive ship modules. Fitted modules draw energy while the ship has

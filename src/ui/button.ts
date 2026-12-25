@@ -1,7 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js'
 
-import { UI_FONT } from './label'
-import { COLOR } from './const'
+import { UI_FONT } from '~/ui/label'
+import { COLOR } from '~/ui/const'
 
 export interface ButtonOptions {
   label: string

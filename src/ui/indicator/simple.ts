@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, type Text } from 'pixi.js'
 
-import type { Indicator } from './types'
+import type { Indicator } from '~/ui/indicator/types'
 import { COLOR } from '~/ui/const'
 import { createLabel } from '~/ui/label'
 

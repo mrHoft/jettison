@@ -1,4 +1,4 @@
-import type { Mineral } from './types'
+import type { Mineral } from '~/data/types'
 
 export const MINERALS: Record<string, Mineral> = {
   ferrite: {

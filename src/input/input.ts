@@ -1,4 +1,4 @@
-import { clamp } from '../utils/math'
+import { clamp } from '~/utils/math'
 
 /** Per-frame flight controls. Axes are normalized to 0..1 (thrust/brake) or -1..1 (turn). */
 export interface ControlState {

@@ -1,10 +1,10 @@
 import { Application } from 'pixi.js'
 
-import { samples } from './index'
+import { samples } from '~/sample/index'
 import { StorageLocal } from '~/utils/storage.local'
 import { debounce } from '~/utils/throttle'
 
-import styles from './sample.module.css'
+import styles from '~/sample/sample.module.css'
 
 export class Sample {
   private app: Application

@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js'
 
-import { COLOR } from './const'
+import { COLOR } from '~/ui/const'
 
 /** Scales a sprite so it covers the whole viewport (like CSS `object-fit: cover`). */
 export function fitCover(sprite: Sprite, width: number, height: number) {

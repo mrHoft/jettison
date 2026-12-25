@@ -1,4 +1,4 @@
-import type { ResolvedAsset } from './types'
+import type { ResolvedAsset } from '~/loader/types'
 
 export const assetsTexture: ResolvedAsset[] = [
   // Texture
@@ -10,6 +10,9 @@ export const assetsTexture: ResolvedAsset[] = [
   { alias: 'turn_engine_set', src: '/assets/turn_engine_set.png' },
   { alias: 'extractor_set', src: '/assets/extractor_set.png' },
   { alias: 'generator_set', src: '/assets/generator_set.png' },
+  // Star
+  { alias: 'star1_set', src: '/assets/star1_set.png' },
+  { alias: 'star2_set', src: '/assets/star2_set.png' },
   // Asteroid
   { alias: 'asteroid_set', src: '/assets/asteroid_set.png' },
   // Planet

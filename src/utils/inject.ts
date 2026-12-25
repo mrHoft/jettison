@@ -1,4 +1,4 @@
-import { logErrorStack } from "./debug"
+import { logErrorStack } from "~/utils/debug"
 
 /* Usage:
 // First setup

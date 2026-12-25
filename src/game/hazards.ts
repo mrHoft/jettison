@@ -1,8 +1,8 @@
 import { Container, Graphics } from 'pixi.js'
 
-import type { HazardKind } from '../data/types'
-import { Random } from '../utils/random'
-import type { PlayerShip } from './player'
+import type { HazardKind } from '~/data/types'
+import { Random } from '~/utils/random'
+import type { PlayerShip } from '~/game/player'
 
 const HAZARD_SEED = 0x0badc0de
 

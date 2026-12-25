@@ -1,6 +1,6 @@
-import { MINERALS } from '../data/minerals'
-import type { Mineral } from '../data/types'
-import { clamp } from '../utils/math'
+import { MINERALS } from '~/data/minerals'
+import type { Mineral } from '~/data/types'
+import { clamp } from '~/utils/math'
 
 export interface CargoStack {
   mineral: Mineral

@@ -1,4 +1,4 @@
-import type { Unit, UnitType } from './types'
+import type { Unit, UnitType } from '~/data/types'
 
 export const UNIT_ICONS: Record<UnitType, string> = {
   extractor: 'icon.extractor',

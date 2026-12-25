@@ -1,7 +1,7 @@
-import type { Unit } from '../data/types'
-import type { Asteroid } from './asteroid'
-import type { AsteroidField } from './asteroidField'
-import type { ShipBody } from './flight'
+import type { Unit } from '~/data/types'
+import type { Asteroid } from '~/game/obj/asteroid'
+import type { AsteroidField } from '~/game/asteroidField'
+import type { ShipBody } from '~/game/flight'
 
 /**
  * Active mining tools. All fitted extractors that can reach the nearest

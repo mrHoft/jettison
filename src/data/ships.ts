@@ -1,4 +1,4 @@
-import type { Ship } from './types'
+import type { Ship } from '~/data/types'
 
 export const DEFAULT_SHIP_ID = 'ship01'
 

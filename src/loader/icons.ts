@@ -1,4 +1,4 @@
-import type { ResolvedAsset } from './types'
+import type { ResolvedAsset } from '~/loader/types'
 
 export const assetsIcons: ResolvedAsset[] = [
   { alias: 'icon.cargo', src: '/assets/icons/cargo.svg' },

@@ -1,31 +1,31 @@
 import { Container, Graphics } from 'pixi.js'
 
-import { SECTOR_KINDS } from '../data/sectors'
-import { SHIP_FRAME_SIZE } from '../data/ship.scheme'
-import type { StarSystem } from '../data/types'
-import { AsteroidField } from '../game/asteroidField'
-import { Autopilot } from '../game/autopilot'
-import { resolveShipAsteroidCollisions, type CollisionResult } from '../game/collision'
-import { ExtractorSystem } from '../game/extractor'
-import { HazardSystem } from '../game/hazards'
-import { LocationSystem, type SpaceLocation } from '../game/locations'
-import { ModuleSystem } from '../game/modules'
-import { PlayerShip } from '../game/player'
-import { profile } from '../game/profile'
-import { DeepStarfield } from '../game/starfield'
-import { SystemStar } from '../game/star'
-import { generateStarSystem } from '../game/starSystem'
-import { TractorSystem } from '../game/tractor'
-import { world } from '../game/world'
-import { input } from '../input/input'
-import { gameState } from '../state/state'
-import { clamp } from '../utils/math'
-import { ScreenBase } from './base'
-import { COLOR } from '../ui/const'
-import { ScreenHeader } from '../ui/header'
-import { ShipHud, SPEED_GAUGE_MULTIPLIER } from '../ui/shipHud'
-import { IconButton } from '../ui/iconButton'
-import { createLabel } from '../ui/label'
+import { SECTOR_KINDS } from '~/data/sectors'
+import { SHIP_FRAME_SIZE } from '~/data/ship.scheme'
+import type { StarSystem } from '~/data/types'
+import { AsteroidField } from '~/game/asteroidField'
+import { Autopilot } from '~/game/autopilot'
+import { resolveShipAsteroidCollisions, type CollisionResult } from '~/game/collision'
+import { ExtractorSystem } from '~/game/extractor'
+import { HazardSystem } from '~/game/hazards'
+import { LocationSystem, type SpaceLocation } from '~/game/locations'
+import { ModuleSystem } from '~/game/modules'
+import { PlayerShip } from '~/game/player'
+import { profile } from '~/game/profile'
+import { DeepStarfield } from '~/game/starfield'
+import { SystemStar } from '~/game/obj/star'
+import { generateStarSystem } from '~/game/starSystem'
+import { TractorSystem } from '~/game/tractor'
+import { world } from '~/game/world'
+import { input } from '~/input/input'
+import { gameState } from '~/state/state'
+import { clamp } from '~/utils/math'
+import { ScreenBase } from '~/screen/base'
+import { COLOR } from '~/ui/const'
+import { ScreenHeader } from '~/ui/header'
+import { ShipHud, SPEED_GAUGE_MULTIPLIER } from '~/ui/shipHud'
+import { IconButton } from '~/ui/iconButton'
+import { createLabel } from '~/ui/label'
 import { UnitStats } from '~/ui/unitStats'
 
 const MARGIN = 44
@@ -177,11 +177,13 @@ export class SpaceScreen extends ScreenBase {
     this.cargoUsed = -1
     this.cargoCapacity = -1
     this.updateHud(false)
+    this.star?.start()
     input.setEnabled(true)
   }
 
   protected onUnmount() {
     profile.syncVitals(this.ship.body.hull, this.ship.body.fuel)
+    this.star?.stop()
     input.setEnabled(false)
     this.autopilot.cancel()
   }
@@ -226,8 +228,9 @@ export class SpaceScreen extends ScreenBase {
     this.header.setTitle(system.name)
     this.header.setSubtitle(`${SECTOR_KINDS[system.kind].label} · ${system.planets.length} planets · ${system.asteroidCount} asteroids`)
 
-    this.star = new SystemStar(system.starFrame, system.starRadius, system.starColor)
+    this.star = new SystemStar('star1', system.starRadius)
     this.starLayer.addChild(this.star)
+    this.star.start()
     this.locations.populate(system)
     this.field.populate(system)
 
@@ -297,7 +300,6 @@ export class SpaceScreen extends ScreenBase {
     )
     this.field.update(deltaSeconds)
     this.locations.update(deltaSeconds, this.ship.body.x, this.ship.body.y)
-    this.star?.update(deltaSeconds)
 
     const collisions = resolveShipAsteroidCollisions(this.ship, this.field)
     if (this.hazards.hullDamage > 0) {

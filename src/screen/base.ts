@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js'
 
-import type { Screen } from './types'
+import type { Screen } from '~/screen/types'
 
 /**
  * Shared lifecycle for screens. The layer and its children are built once and

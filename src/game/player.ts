@@ -1,14 +1,14 @@
 import { Container } from 'pixi.js'
 
-import { anchorToLocal, getShipScheme, getSlotAnchors, type AnchorPoint, type ShipScheme } from '../data/ship.scheme'
-import { DEFAULT_SHIP_ID, SHIP_CATALOG } from '../data/ships'
-import type { Module, ShipStats, Unit } from '../data/types'
-import { MODULES } from '../data/modules'
-import { UNITS } from '../data/units'
-import type { ControlState } from '../input/input'
-import type { CargoHold } from './cargo'
-import { ShipBody, type FlightControls, type FlightTuning } from './flight'
-import { ShipView } from './shipView'
+import { anchorToLocal, getShipScheme, getSlotAnchors, type AnchorPoint, type ShipScheme } from '~/data/ship.scheme'
+import { DEFAULT_SHIP_ID, SHIP_CATALOG } from '~/data/ships'
+import type { Module, ShipStats, Unit } from '~/data/types'
+import { MODULES } from '~/data/modules'
+import { UNITS } from '~/data/units'
+import type { ControlState } from '~/input/input'
+import type { CargoHold } from '~/game/cargo'
+import { ShipBody, type FlightControls, type FlightTuning } from '~/game/flight'
+import { ShipView } from '~/game/shipView'
 
 /** Starter loadout used for a fresh profile. */
 export const DEFAULT_UNIT_LOADOUT = ['extractor1', 'tractor1']

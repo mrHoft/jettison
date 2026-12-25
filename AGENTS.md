@@ -14,8 +14,8 @@ Browser 2D space-miner game ("Jettison") built with Vite, TypeScript, and PixiJS
 - `src/main.ts` boots the game: DOM loading overlay (`src/screen/loading.ts`), Pixi `Application`, `loader.load()`, then `Renderer.init()` (it can use loaded assets); it then registers the state screens and fades the overlay out onto the Menu screen. Renderer's top-level texture monkey-patches are active at import time, before any boot step.
 - `src/state/state.ts` — `gameState` singleton (`boot | menu | hangar | space | docking`), `set()`, `onChange()`.
 - `src/screen/` — `ScreenManager` swaps a `Screen` (`base.ts`/`types.ts`) per state; `menu.ts`, `hangar.ts`, `space.ts`, `docking.ts` are minimal previews with buttons; `ui.ts` has shared `Button`, `Backdrop` helpers. Screens are built once and kept alive between switches.
-- `src/data/` — core types (`types.ts`) and catalogs: `ships.ts`, `units.ts`, `modules.ts`, `minerals.ts`, `sectors.ts`. `DEFAULT_SHIP_ID` is `ship01`; ship ids match `ship.scheme.ts` and `ships_set` frames.
-- Hangar backgrounds are loaded in `src/loader/texture.ts` as `hangar_empty` and `hangar_ship01`.
+- `src/data/` — core types (`types.ts`) and catalogs: `ships.ts`, `units.ts`, `modules.ts`, `minerals.ts`, `sectors.ts`. `DEFAULT_SHIP_ID` is `ship_01`; ship ids match `ship.scheme.ts` and `ships_set` frames.
+- Hangar backgrounds are loaded in `src/loader/texture.ts` as `hangar_empty` and `hangar_ship_01`.
 
 ## TypeScript / Vite constraints
 
@@ -30,7 +30,7 @@ Browser 2D space-miner game ("Jettison") built with Vite, TypeScript, and PixiJS
 ## Architecture
 
 - `src/renderer.ts` — `Renderer` wraps a Pixi `Application`. Its module top-level monkey-patches `Assets.get`, `Sprite.from`, and `Texture.from` so missing keys fall back to generated `dummy_asset` / `dummy_texture` (built from `Graphics`, not image files). Therefore `renderer.init()` must run before any sprite/texture lookup. Generated textures and blurred helpers (`pixel`, `blur_rect`, `blur_rect_rounded`, `blur_circle`) are stored in `Assets.cache`, which acts as the global texture registry.
-- `src/loader/loader.ts` — singleton `loader`. `load()` first loads raw textures listed in `src/loader/texture.ts`, then parses `spriteSheet.ts` sheets into individual `Assets.cache` entries (frame names such as `ship01`, `jet_stream01`). When adding assets, update `texture.ts` for images and `spriteSheet.ts` for frames.
+- `src/loader/loader.ts` — singleton `loader`. `load()` first loads raw textures listed in `src/loader/texture.ts`, then parses `spriteSheet.ts` sheets into individual `Assets.cache` entries (frame names such as `ship_01`, `jet_stream_01`). When adding assets, update `texture.ts` for images and `spriteSheet.ts` for frames.
 - `src/data/ship.scheme.ts` — `SHIPS` defines 12 ship variants; coordinates are normalized 0..1 anchor points for engine jets and extractors.
 - `src/utils/` — shared singletons/helpers:
   - `inject.ts`: custom DI (`inject`, `injector`, `@Injectable()`); resolves classes without explicit provider registration.

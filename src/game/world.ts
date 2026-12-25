@@ -1,4 +1,4 @@
-import type { StarSystem } from '../data/types'
+import type { StarSystem } from '~/data/types'
 
 export type DockKind = 'station' | 'planet'
 

@@ -4,7 +4,7 @@ import { COLOR } from '~/ui/const'
 import { BatteryIndicator } from '~/ui/indicator/battery'
 import { CargoGauge, type CargoSection } from '~/ui/indicator/cargo'
 import { SimpleIndicator } from '~/ui/indicator/simple'
-import { FuelIndicator } from './indicator/fuel'
+import { FuelIndicator } from '~/ui/indicator/fuel'
 
 const GAP = 12
 

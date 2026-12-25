@@ -1,6 +1,6 @@
-import { clamp } from '../utils/math'
-import type { FlightControls, ShipBody } from './flight'
-import type { SpaceLocation } from './locations'
+import { clamp } from '~/utils/math'
+import type { FlightControls, ShipBody } from '~/game/flight'
+import type { SpaceLocation } from '~/game/locations'
 
 const TURN_GAIN = 2.6
 const CRUISE_SPEED = 230

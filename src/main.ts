@@ -1,19 +1,19 @@
 import { Application } from 'pixi.js'
 
-import { Renderer } from './renderer'
-import { input } from './input/input'
-import { loader } from './loader/loader'
-import { DockingScreen } from './screen/docking'
-import { HangarScreen } from './screen/hangar'
-import { LoadingScreen } from './screen/loading'
-import { ScreenManager } from './screen/manager'
-import { MenuScreen } from './screen/menu'
-import { SpaceScreen } from './screen/space'
-import { log } from './service/log'
-import { gameState } from './state/state'
-import { injector } from './utils/inject'
+import { Renderer } from '~/renderer'
+import { input } from '~/input/input'
+import { loader } from '~/loader/loader'
+import { DockingScreen } from '~/screen/docking'
+import { HangarScreen } from '~/screen/hangar'
+import { LoadingScreen } from '~/screen/loading'
+import { ScreenManager } from '~/screen/manager'
+import { MenuScreen } from '~/screen/menu'
+import { SpaceScreen } from '~/screen/space'
+import { log } from '~/service/log'
+import { gameState } from '~/state/state'
+import { injector } from '~/utils/inject'
 
-import './global.css'
+import '~/global.css'
 
 /** Share of the boot progress bar owned by the Loader (the Renderer owns the rest). */
 const LOADER_WEIGHT = 0.5

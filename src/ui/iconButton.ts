@@ -2,8 +2,8 @@ import { Application, Container, Graphics, Rectangle, Sprite, Text } from 'pixi.
 import type { DestroyOptions, Texture, Ticker } from 'pixi.js'
 
 import { inject } from '~/utils/inject'
-import { UI_FONT } from './label'
-import { COLOR } from './const'
+import { UI_FONT } from '~/ui/label'
+import { COLOR } from '~/ui/const'
 
 const HOVER_FADE_SPEED = 0.007
 const BUTTON_RADIUS = 10

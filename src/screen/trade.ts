@@ -1,9 +1,9 @@
 import { Container, Graphics, Sprite, Text, type Application } from 'pixi.js'
 
-import { Button } from '../ui/button'
-import { COLOR } from '../ui/const'
-import { createLabel } from '../ui/label'
-import { Scroll, SCROLL_DMS } from '../ui/scroll'
+import { Button } from '~/ui/button'
+import { COLOR } from '~/ui/const'
+import { createLabel } from '~/ui/label'
+import { Scroll, SCROLL_DMS } from '~/ui/scroll'
 
 /** One line of a market list. `action` is omitted for read-only stat rows. */
 export interface TradeRow {

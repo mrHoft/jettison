@@ -2,9 +2,9 @@ import { Application, Container, Rectangle, Sprite, type Text, type Ticker, type
 
 import { profile } from '~/game/profile'
 import { inject } from '~/utils/inject'
-import { COLOR } from './const'
-import { formatCredits } from './format'
-import { createLabel } from './label'
+import { COLOR } from '~/ui/const'
+import { formatCredits } from '~/ui/format'
+import { createLabel } from '~/ui/label'
 
 const PROPS = {
   icon: {

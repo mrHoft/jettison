@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, Sprite, Rectangle, FederatedMouseEvent } from 'pixi.js'
-import { COLOR } from './const'
+import { COLOR } from '~/ui/const'
 
 export const SCROLL_DMS = {
   width: 16,

@@ -1,8 +1,8 @@
 import { Container, type Application, type Ticker } from 'pixi.js'
 
-import { log } from '../service/log'
-import { gameState, type GameState } from '../state/state'
-import type { Screen } from './types'
+import { log } from '~/service/log'
+import { gameState, type GameState } from '~/state/state'
+import type { Screen } from '~/screen/types'
 
 /** Switches screens in response to game state changes and forwards resize/tick. */
 export class ScreenManager {

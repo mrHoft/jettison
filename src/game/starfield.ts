@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
 
-import { Random } from '../utils/random'
+import { Random } from '~/utils/random'
 
 const DOT_COUNT = 220
 const PARALLAX_FACTOR = 0.08

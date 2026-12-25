@@ -1,7 +1,7 @@
-import type { Unit } from '../data/types'
-import type { LooseMineral } from './asteroid'
-import type { AsteroidField } from './asteroidField'
-import type { ShipBody } from './flight'
+import type { Unit } from '~/data/types'
+import type { LooseMineral } from '~/game/obj/asteroid'
+import type { AsteroidField } from '~/game/asteroidField'
+import type { ShipBody } from '~/game/flight'
 
 const COLLECT_RADIUS = 26
 const MAX_CHUNK_SPEED = 260

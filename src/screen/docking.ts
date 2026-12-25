@@ -1,13 +1,13 @@
 import type { Container } from 'pixi.js'
 
-import { world } from '../game/world'
-import { gameState } from '../state/state'
-import { ScreenBase } from './base'
-import { Backdrop } from '../ui/backdrop'
-import { Button } from '../ui/button'
-import { COLOR } from '../ui/const'
-import { ScreenHeader } from '../ui/header'
-import { createLabel } from '../ui/label'
+import { world } from '~/game/world'
+import { gameState } from '~/state/state'
+import { ScreenBase } from '~/screen/base'
+import { Backdrop } from '~/ui/backdrop'
+import { Button } from '~/ui/button'
+import { COLOR } from '~/ui/const'
+import { ScreenHeader } from '~/ui/header'
+import { createLabel } from '~/ui/label'
 
 const MARGIN = 44
 

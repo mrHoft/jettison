@@ -1,10 +1,10 @@
 import { Application } from 'pixi.js'
 
-import { Renderer } from './renderer'
-import { Sample } from './sample/page'
-import { injector } from './utils/inject'
+import { Renderer } from '~/renderer'
+import { Sample } from '~/sample/page'
+import { injector } from '~/utils/inject'
 
-import './global.css'
+import '~/global.css'
 
 const init = async () => {
   const root = document.querySelector<HTMLDivElement>('#app')!

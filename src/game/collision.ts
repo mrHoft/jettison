@@ -1,6 +1,6 @@
-import type { Unit } from '../data/types'
-import type { AsteroidField } from './asteroidField'
-import type { PlayerShip } from './player'
+import type { Unit } from '~/data/types'
+import type { AsteroidField } from '~/game/asteroidField'
+import type { PlayerShip } from '~/game/player'
 
 /** Collision tuning shared by ship-vs-asteroid resolution. */
 export const COLLISION_TUNING = {

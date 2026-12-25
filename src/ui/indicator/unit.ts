@@ -1,7 +1,7 @@
 import { Application, Container, FillGradient, Graphics, Sprite, Texture } from 'pixi.js'
 import type { DestroyOptions, Ticker } from 'pixi.js'
 
-import type { Indicator } from './types'
+import type { Indicator } from '~/ui/indicator/types'
 import { COLOR } from '~/ui/const'
 import { inject } from '~/utils/inject'
 import { clamp } from '~/utils/math'

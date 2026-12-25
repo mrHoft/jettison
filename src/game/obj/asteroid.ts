@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite } from 'pixi.js'
 
-import type { Mineral } from '../data/types'
-import type { Random } from '../utils/random'
+import type { Mineral } from '~/data/types'
+import type { Random } from '~/utils/random'
 
 const ASTEROID_FRAMES = [
   'asteroid01', 'asteroid02', 'asteroid03', 'asteroid04',

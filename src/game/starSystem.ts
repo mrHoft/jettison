@@ -1,4 +1,4 @@
-import { SECTOR_KINDS } from '../data/sectors'
+import { SECTOR_KINDS } from '~/data/sectors'
 import type {
   BeltSpec,
   HazardKind,
@@ -7,8 +7,8 @@ import type {
   SectorKind,
   StarSystem,
   StationSpec,
-} from '../data/types'
-import { Random } from '../utils/random'
+} from '~/data/types'
+import { Random } from '~/utils/random'
 
 const DEFAULT_SYSTEM_SEED = 0x5ec7021
 const TAU = 6.283185307179586
@@ -130,7 +130,7 @@ export function generateStarSystem(seed = DEFAULT_SYSTEM_SEED): StarSystem {
   const rng = new Random(seed)
   const kind = pickKind(rng)
   const config = SECTOR_KINDS[kind]
-  const starRadius = rng.range(62, 86)
+  const starRadius = rng.range(160, 200)
   const starFrame = STAR_FRAMES[rng.int(0, STAR_FRAMES.length - 1)]
   const starColor = STAR_COLORS[rng.int(0, STAR_COLORS.length - 1)]
   const direction = rng.next() < 0.5 ? -1 : 1

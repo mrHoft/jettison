@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
 
-import type { Indicator } from './types'
+import type { Indicator } from '~/ui/indicator/types'
 import { COLOR } from '~/ui/const'
 
 const PROPS = {

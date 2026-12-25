@@ -1,7 +1,7 @@
 import { Application, Container, Sprite, Graphics, Assets, Texture, RenderTexture, BlurFilter, type TextureSourceLike, type ContainerChild } from 'pixi.js'
-import { nextFrame } from './utils/frame'
-import { OutlineFilter } from './utils/outline'
-import { SHIPS } from './data/ship.scheme'
+import { nextFrame } from '~/utils/frame'
+import { OutlineFilter } from '~/utils/outline'
+import { SHIPS } from '~/data/ship.scheme'
 
 const originalAssetsGet = Assets.get.bind(Assets)
 Assets.get = function <T = unknown>(keys: string | string[]): T | Record<string, T> {

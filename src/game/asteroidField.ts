@@ -1,9 +1,9 @@
 import { Container } from 'pixi.js'
 
-import { MINERALS } from '../data/minerals'
-import type { BeltSpec, Mineral, StarSystem } from '../data/types'
-import { Random } from '../utils/random'
-import { Asteroid, LooseMineral } from './asteroid'
+import { MINERALS } from '~/data/minerals'
+import type { BeltSpec, Mineral, StarSystem } from '~/data/types'
+import { Random } from '~/utils/random'
+import { Asteroid, LooseMineral } from '~/game/obj/asteroid'
 
 const MINERAL_LIST = Object.values(MINERALS)
 const MINERAL_WEIGHT = MINERAL_LIST.reduce((sum, mineral) => sum + mineral.rarity, 0)

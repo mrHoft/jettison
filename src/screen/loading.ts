@@ -1,4 +1,4 @@
-import './loading.css'
+import '~/screen/loading.css'
 
 const FADE_DURATION = 500
 

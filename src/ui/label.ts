@@ -1,6 +1,6 @@
 import { Text } from 'pixi.js'
 
-import { COLOR } from './const'
+import { COLOR } from '~/ui/const'
 
 export const UI_FONT = 'Inter, system-ui, Avenir, Helvetica, Arial, sans-serif'
 

@@ -1,6 +1,6 @@
-import type { ShipStats } from '../data/types'
-import { clamp } from '../utils/math'
-import { CargoHold } from './cargo'
+import type { ShipStats } from '~/data/types'
+import { clamp } from '~/utils/math'
+import { CargoHold } from '~/game/cargo'
 
 /** Flight controls consumed by the physics step. */
 export interface FlightControls {

@@ -1,12 +1,12 @@
 import { Container, Sprite, Texture } from 'pixi.js'
 
-import { anchorToLocal, type EngineAnchor, type ShipScheme } from '../data/ship.scheme'
-import type { FlightControls } from './flight'
-import { clamp } from '../utils/math'
+import { anchorToLocal, type EngineAnchor, type ShipScheme } from '~/data/ship.scheme'
+import type { FlightControls } from '~/game/flight'
+import { clamp } from '~/utils/math'
 
 const JET_FRAME_NAMES = [
-  'jet_stream01', 'jet_stream02', 'jet_stream03', 'jet_stream04',
-  'jet_stream05', 'jet_stream06', 'jet_stream07', 'jet_stream08',
+  'jet_stream_01', 'jet_stream_02', 'jet_stream_03', 'jet_stream_04',
+  'jet_stream_05', 'jet_stream_06', 'jet_stream_07', 'jet_stream_08',
 ]
 
 let jetFrames: Texture[] | null = null

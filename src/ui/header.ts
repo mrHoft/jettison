@@ -1,7 +1,7 @@
 import { Container, type Text } from 'pixi.js'
 
-import { COLOR } from './const'
-import { createLabel } from './label'
+import { COLOR } from '~/ui/const'
+import { createLabel } from '~/ui/label'
 
 export interface ScreenHeaderOptions {
   title: string

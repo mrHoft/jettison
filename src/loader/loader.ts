@@ -1,11 +1,11 @@
 import { Assets, Spritesheet, Texture } from 'pixi.js'
 
-import type { ResolvedAsset } from './types'
-import { assetsTexture } from './texture'
-import { assetsIcons } from './icons'
-import { spriteSheet } from './spriteSheet'
-// import { assetsSounds } from './sounds'
-// import { assetsMusic } from './music'
+import type { ResolvedAsset } from '~/loader/types'
+import { assetsTexture } from '~/loader/texture'
+import { assetsIcons } from '~/loader/icons'
+import { spriteSheet } from '~/loader/spriteSheet'
+// import { assetsSounds } from '~/loader/sounds'
+// import { assetsMusic } from '~/loader/music'
 
 const assets: ResolvedAsset[] = ([] as ResolvedAsset[]).concat(
   [

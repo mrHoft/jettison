@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite } from 'pixi.js'
 
-import type { PlanetSpec, StarSystem, StationSpec } from '../data/types'
+import type { PlanetSpec, StarSystem, StationSpec } from '~/data/types'
 
 export type LocationKind = 'station' | 'planet'
 

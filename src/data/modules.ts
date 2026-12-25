@@ -1,4 +1,4 @@
-import type { Module } from './types'
+import type { Module } from '~/data/types'
 
 export const MODULES: Record<string, Module> = {
   auto_repair1: {
