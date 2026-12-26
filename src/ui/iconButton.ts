@@ -8,6 +8,7 @@ import { COLOR } from '~/ui/const'
 const HOVER_FADE_SPEED = 0.007
 const BUTTON_RADIUS = 10
 const TEXTURE_PADDING = 26
+const BUTTON_SIZES = [100, 86, 64, 48]
 
 export type Component = Container
 
@@ -112,7 +113,12 @@ export class IconButton extends Container {
 
   constructor(options: IconButtonOptions) {
     super()
-    this.size = options.size ?? 100
+    const requested = options.size ?? 100
+    this.size = BUTTON_SIZES.reduce((best, size) => {
+      const bestDiff = best > requested ? best - requested : requested - best
+      const sizeDiff = size > requested ? size - requested : requested - size
+      return sizeDiff < bestDiff ? size : best
+    })
     this.textures = iconButtonTextures.get(this.size)
     this.base = new Sprite(this.textures.idle)
     this.base.anchor.set(0.5)

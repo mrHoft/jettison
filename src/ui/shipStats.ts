@@ -42,7 +42,6 @@ export class ShipStats extends Container {
   }
 
   public setValues(values: ShipStatsValues) {
-    this.fuel.setValue(values.fuel)
     this.hull.setValue(values.hull)
     this.engine.setValue(values.thrust)
     this.turnEngine.setValue(values.turn)

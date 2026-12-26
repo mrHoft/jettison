@@ -125,7 +125,13 @@ export class HangarScreen extends ScreenBase {
 
     const menuHeight = this.menuButtons.length * MENU_SIZE + (this.menuButtons.length - 1) * MENU_GAP
     const menuTop = Math.max(150, (height - menuHeight) / 2)
-    this.menu.position.set(MARGIN + MENU_SIZE / 2, menuTop + MENU_SIZE / 2)
+    const menuAvailable = height - menuTop - MARGIN - 12
+    const menuScale = Math.min(1, Math.max(0, menuAvailable / menuHeight))
+    this.menu.scale.set(menuScale)
+    this.menu.position.set(
+      MARGIN + (MENU_SIZE * menuScale) / 2,
+      menuTop + (MENU_SIZE * menuScale) / 2,
+    )
     this.menuButtons.forEach((button, index) => { button.position.set(0, index * (MENU_SIZE + MENU_GAP)) })
 
     this.layoutContent()
@@ -256,6 +262,7 @@ export class HangarScreen extends ScreenBase {
     this.fuelButton.setLabel(this.menuButtonLabel('Fuel', `${formatCredits(refuelCost)} cr`))
     this.repairButton.setEnabled(repairCost > 0 && profile.canAfford(repairCost))
     this.fuelButton.setEnabled(refuelCost > 0 && profile.canAfford(refuelCost))
+    this.launchButton.setEnabled(profile.fuel > 0)
   }
 
   private menuButtonLabel(title: string, value: string): Container {

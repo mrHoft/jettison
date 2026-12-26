@@ -36,7 +36,7 @@ export class FuelIndicator extends Container implements Indicator {
   }
 
   public setValue(fuel: number | string, max?: number) {
-    const ratio = max && max > 0 ? clamp(Number(fuel) || 0 / max, 0, 1) : 0
+    const ratio = max && max > 0 ? clamp((Number(fuel) || 0) / max, 0, 1) : 0
     const filled = round(ratio * PROPS.sections)
     if (filled === this.signature) return
     this.signature = filled

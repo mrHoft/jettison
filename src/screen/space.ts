@@ -175,6 +175,7 @@ export class SpaceScreen extends ScreenBase {
     this.syncUnitHeat()
     this.ship.body.hull = profile.hull
     this.ship.body.fuel = profile.fuel
+    this.ship.body.energy = this.ship.body.stats.energy
     this.cargoUsed = -1
     this.cargoCapacity = -1
     this.updateHud(false)
