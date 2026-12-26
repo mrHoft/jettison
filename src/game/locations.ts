@@ -1,6 +1,7 @@
-import { Container, Graphics, Sprite } from 'pixi.js'
+import { Container, Graphics, Rectangle, Sprite } from 'pixi.js'
 
 import type { PlanetSpec, StarSystem, StationSpec } from '~/data/types'
+import { target } from '~/game/target'
 
 export type LocationKind = 'station' | 'planet'
 
@@ -42,6 +43,18 @@ export abstract class SpaceLocation extends Container {
     this.orbitAngle = options.orbitAngle
     this.orbitSpeed = options.orbitSpeed
     this.applyOrbit()
+
+    if (this.interactive) {
+      const radius = this.bodyRadius
+      this.eventMode = 'static'
+      this.hitArea = new Rectangle(-radius, -radius, radius * 2, radius * 2)
+      this.on('pointerover', () => {
+        target.current = this
+      })
+      this.on('pointerout', () => {
+        if (target.current === this) target.current = null
+      })
+    }
   }
 
   public abstract update(deltaSeconds: number): void

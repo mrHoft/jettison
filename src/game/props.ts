@@ -59,6 +59,23 @@ export const PROPS = {
     brakeMinSpeed: 20,
     brakeFullError: 80,
   },
+  /** Ship land/dock/launch animation around stations and planets. */
+  landing: {
+    /** Docking point offset from the body center as a fraction of body radius. */
+    dockOffsetX: 0.8,
+    dockOffsetY: 0,
+    /** Launch exit point offset from the body center as a fraction of body radius. */
+    launchOffsetX: 1.5,
+    launchOffsetY: 1.5,
+    /** Travel speed (px/s) used to derive animation duration from distance. */
+    travelSpeed: 160,
+    minDuration: 1.1,
+    maxDuration: 4.8,
+    /** Scale multiplier while docked/landed. */
+    dockedScale: 0.4,
+    /** Seconds for the ship scale to transition back after cancel. */
+    cancelDuration: 0.3,
+  },
   /** Player ship defaults and collision/impact thresholds. */
   player: {
     defaultUnitLoadout: ['extractor1', 'tractor1'],

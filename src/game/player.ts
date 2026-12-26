@@ -5,7 +5,6 @@ import { DEFAULT_SHIP_ID, SHIP_CATALOG } from '~/data/ships'
 import type { Module, ShipStats, Unit } from '~/data/types'
 import { MODULES } from '~/data/modules'
 import { UNITS } from '~/data/units'
-import type { ControlState } from '~/input/input'
 import type { CargoHold } from '~/game/cargo'
 import { ShipBody, type FlightControls, type FlightTuning } from '~/game/flight'
 import { PROPS } from '~/game/props'
@@ -158,7 +157,7 @@ export class PlayerShip extends Container {
     }
   }
 
-  public update(deltaSeconds: number, controls: ControlState, energyDrain = 0) {
+  public update(deltaSeconds: number, controls: FlightControls, energyDrain = 0) {
     const flight: FlightControls = {
       thrust: controls.thrust,
       brake: controls.brake,

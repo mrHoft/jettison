@@ -8,6 +8,7 @@ import { Autopilot } from '~/game/autopilot'
 import { resolveShipAsteroidCollisions, type CollisionResult } from '~/game/collision'
 import { ExtractorSystem } from '~/game/extractor'
 import { HazardSystem } from '~/game/hazards'
+import { LandingSystem } from '~/game/landing'
 import { LocationSystem, type SpaceLocation } from '~/game/locations'
 import { ModuleSystem } from '~/game/modules'
 import { PlayerShip, type UnitImpact } from '~/game/player'
@@ -15,6 +16,7 @@ import { profile } from '~/game/profile'
 import { DeepStarfield } from '~/game/starfield'
 import { SystemStar } from '~/game/obj/star'
 import { generateStarSystem } from '~/game/starSystem'
+import { target } from '~/game/target'
 import { TractorSystem } from '~/game/tractor'
 import { world } from '~/game/world'
 import { input } from '~/input/input'
@@ -41,6 +43,7 @@ export class SpaceScreen extends ScreenBase {
   private readonly field = new AsteroidField()
   private readonly hazards = new HazardSystem()
   private readonly autopilot = new Autopilot()
+  private readonly landing = new LandingSystem()
   private readonly beams = new Graphics()
   private readonly shipLayer = new Container()
   private ship: PlayerShip
@@ -99,6 +102,9 @@ export class SpaceScreen extends ScreenBase {
   private readonly unitStats = new UnitStats()
   private viewWidth = 0
   private viewHeight = 0
+  private baseScale = 0.4
+  private dockedLocation: SpaceLocation | null = null
+  private cancelArmed = false
   private alertTimer = 0
   private cargoUsed = -1
   private cargoCapacity = -1
@@ -142,7 +148,7 @@ export class SpaceScreen extends ScreenBase {
     this.ship.body.y = y
     this.ship.body.angle = angle
     this.ship.position.set(x, y)
-    this.ship.scale.set(this.shipScale())
+    this.applyShipScale()
     this.extractor = new ExtractorSystem(this.ship.units, this.ship.unitSlots)
     this.tractor = new TractorSystem(this.ship.units)
     this.modules = new ModuleSystem(this.ship.modules)
@@ -150,8 +156,8 @@ export class SpaceScreen extends ScreenBase {
     this.shipRevision = profile.revision
   }
 
-  private shipScale(): number {
-    return clamp(Math.min(this.viewWidth, this.viewHeight) / 1800, 0.25, 0.55)
+  private applyShipScale() {
+    this.ship.scale.set(this.baseScale * this.landing.scaleFactor)
   }
 
   protected build(layer: Container) {
@@ -188,9 +194,17 @@ export class SpaceScreen extends ScreenBase {
     this.updateHud(false)
     this.star?.start()
     input.setEnabled(true)
+    if (this.dockedLocation) {
+      const location = this.dockedLocation
+      this.dockedLocation = null
+      this.launchFrom(location)
+    }
+    this.applyShipScale()
   }
 
   protected onUnmount() {
+    target.current = null
+    if (this.landing.active) this.landing.cancel()
     this.syncUnitIntegrity()
     profile.syncVitals(this.ship.body.hull, this.ship.body.fuel)
     this.star?.stop()
@@ -201,13 +215,12 @@ export class SpaceScreen extends ScreenBase {
   protected onLayout(width: number, height: number) {
     this.viewWidth = width
     this.viewHeight = height
-
-    const displayScale = clamp(Math.min(width, height) / 1800, 0.25, 0.55)
-    this.ship.scale.set(displayScale)
+    this.baseScale = clamp(Math.min(width, height) / 1800, 0.25, 0.55)
 
     if (!this.system && width > 0 && height > 0) {
       this.initSystem()
     }
+    this.applyShipScale()
 
     this.stars.layout(width, height, this.system?.seed)
     this.hazards.layout(width, height)
@@ -244,19 +257,16 @@ export class SpaceScreen extends ScreenBase {
     this.locations.populate(system)
     this.field.populate(system)
 
-    // Start just outside the nearest station's docking ring.
+    // Start docked at the nearest station and play the launch animation.
     const station = this.locations.nearestStation(0, 0)
     if (station) {
-      const length = Math.hypot(station.x, station.y) || 1
-      const startRadius = length + 170
-      this.ship.body.x = (station.x / length) * startRadius
-      this.ship.body.y = (station.y / length) * startRadius
+      this.launchFrom(station)
     } else {
       this.ship.body.x = 0
       this.ship.body.y = system.starRadius + 420
+      this.ship.position.set(this.ship.body.x, this.ship.body.y)
+      this.updateCamera()
     }
-    this.ship.position.set(this.ship.body.x, this.ship.body.y)
-    this.updateCamera()
   }
 
   protected onUpdate(deltaMS: number) {
@@ -273,6 +283,16 @@ export class SpaceScreen extends ScreenBase {
       this.viewHeight * 0.5,
       SHIP_FRAME_SIZE * this.ship.scale.x,
     )
+    const anyInput = controls.thrust > 0 || controls.brake > 0 || controls.turn !== 0 || controls.action
+    if (this.landing.active) {
+      this.updateLanding(deltaSeconds, anyInput)
+      return
+    }
+    if (this.landing.phaseName === 'recovering') {
+      this.landing.update(deltaSeconds, this.ship.body)
+      this.applyShipScale()
+    }
+
     const manualInput = controls.thrust > 0 || controls.brake > 0 || controls.turn !== 0
     let thrust = controls.thrust
     let brake = controls.brake
@@ -294,7 +314,8 @@ export class SpaceScreen extends ScreenBase {
     }
 
     const near = this.locations.locationInRange(this.ship.body.x, this.ship.body.y)
-    if (near && controls.action) {
+    const pointerDock = controls.pointerAction && near !== null && target.current === near
+    if (near && (controls.keyAction || pointerDock)) {
       this.dockAt(near)
       return
     }
@@ -305,7 +326,7 @@ export class SpaceScreen extends ScreenBase {
     const tractorDrain = this.tractor.update(deltaSeconds, this.ship.body, this.field)
     this.ship.update(
       deltaSeconds,
-      { thrust, brake, turn, action: controls.action },
+      { thrust, brake, turn },
       extractorDrain + tractorDrain + moduleDrain + radiationDrain,
     )
     this.field.update(deltaSeconds)
@@ -368,17 +389,89 @@ export class SpaceScreen extends ScreenBase {
   }
 
   private dockAt(location: SpaceLocation) {
-    world.dockTarget = {
-      kind: location.kind,
-      name: location.locationName,
-      description: location.description,
+    if (this.landing.active) return
+    this.autopilot.cancel()
+    if (!this.landing.startDocking(this.ship.body, location)) return
+    this.cancelArmed = false
+    input.clearActivity()
+    this.updatePrompts()
+  }
+
+  private launchFrom(location: SpaceLocation) {
+    if (!this.landing.startLaunch(this.ship.body, location)) return
+    this.cancelArmed = false
+    input.clearActivity()
+    this.ship.position.set(this.ship.body.x, this.ship.body.y)
+    this.ship.rotation = this.ship.body.angle
+    this.applyShipScale()
+    this.updateCamera()
+    this.updatePrompts()
+  }
+
+  private finishDocking() {
+    const location = this.landing.target
+    if (location) {
+      world.dockTarget = {
+        kind: location.kind,
+        name: location.locationName,
+        description: location.description,
+      }
     }
+    this.dockedLocation = location
     this.autopilot.cancel()
     this.nearLocation = null
+    this.prompt.text = ''
+    this.autopilotButton.setEnabled(false)
+    this.dockButton.setEnabled(false)
     gameState.set('hangar')
   }
 
+  private updateLanding(deltaSeconds: number, anyInput: boolean) {
+    const activity = input.consumeActivity()
+    if (anyInput || activity) {
+      if (this.cancelArmed) {
+        this.landing.cancel()
+        this.cancelArmed = false
+      }
+    } else {
+      this.cancelArmed = true
+    }
+
+    const body = this.ship.body
+    this.extractor.update(deltaSeconds, body, this.field, false)
+    this.field.update(deltaSeconds)
+    this.locations.update(deltaSeconds, body.x, body.y)
+    const event = this.landing.update(deltaSeconds, body)
+    this.ship.position.set(body.x, body.y)
+    this.ship.rotation = body.angle
+    this.applyShipScale()
+    profile.syncVitals(body.hull, body.fuel)
+    this.syncUnitIntegrity()
+    this.syncUnitHeat()
+    this.beams.clear()
+    this.updateCamera()
+    this.updateHud()
+
+    if (event === 'docked') {
+      this.finishDocking()
+      return
+    }
+    this.nearLocation = this.locations.locationInRange(body.x, body.y)
+    this.updatePrompts()
+  }
+
   private updatePrompts() {
+    if (this.landing.active) {
+      const target = this.landing.target
+      const label = target?.kind === 'planet' ? 'LANDING' : 'DOCKING'
+      this.prompt.text = this.landing.phaseName === 'launching'
+        ? 'LAUNCHING'
+        : `${label} · ${target?.locationName ?? ''}`
+      this.autopilotButton.setEnabled(false)
+      this.dockButton.setEnabled(false)
+      return
+    }
+
     const near = this.nearLocation
     const destination = this.locations.nearestInteractive(this.ship.body.x, this.ship.body.y)
     this.autopilotButton.setEnabled(destination !== null || this.autopilot.active)

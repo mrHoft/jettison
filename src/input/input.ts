@@ -6,6 +6,8 @@ export interface ControlState {
   brake: number
   turn: number
   action: boolean
+  keyAction: boolean
+  pointerAction: boolean
 }
 
 /** Minimum pointer distance from the ship before its direction is used. */
@@ -34,6 +36,7 @@ class InputService {
   private pointerId: number | null = null
   private pointerX = 0
   private pointerY = 0
+  private activity = false
 
   public attach(canvas: HTMLCanvasElement) {
     if (this.attached) return
@@ -58,6 +61,19 @@ class InputService {
   public reset = () => {
     this.keys.clear()
     this.pointerId = null
+    this.activity = false
+  }
+
+  /** Returns true once after any fresh key or pointer press. */
+  public consumeActivity(): boolean {
+    const active = this.activity
+    this.activity = false
+    return active
+  }
+
+  /** Discards pending input activity, e.g. the press that started an animation. */
+  public clearActivity() {
+    this.activity = false
   }
 
   /**
@@ -67,19 +83,29 @@ class InputService {
    * pointer also activates extractors.
    */
   public read(shipAngle = 0, shipX = 0, shipY = 0, shipSize = 100): ControlState {
-    if (!this.enabled) return { thrust: 0, brake: 0, turn: 0, action: false }
+    if (!this.enabled) {
+      return {
+        thrust: 0,
+        brake: 0,
+        turn: 0,
+        action: false,
+        keyAction: false,
+        pointerAction: false,
+      }
+    }
 
     let thrust = 0
     let brake = 0
     let turn = 0
-    let action = false
+    let keyAction = false
+    let pointerAction = false
 
     for (const key of this.keys) {
       if (THRUST_KEYS.has(key)) thrust = 1
       if (BRAKE_KEYS.has(key)) brake = 1
       if (LEFT_KEYS.has(key)) turn -= 1
       if (RIGHT_KEYS.has(key)) turn += 1
-      if (ACTION_KEYS.has(key)) action = true
+      if (ACTION_KEYS.has(key)) keyAction = true
     }
 
     if (this.pointerId !== null) {
@@ -108,14 +134,23 @@ class InputService {
           }
         }
       }
-      action = true
+      pointerAction = true
     }
 
-    return { thrust, brake, turn: clamp(turn, -1, 1), action }
+    return {
+      thrust,
+      brake,
+      turn: clamp(turn, -1, 1),
+      action: keyAction || pointerAction,
+      keyAction,
+      pointerAction,
+    }
   }
 
   private onKeyDown = (event: KeyboardEvent) => {
-    if (!this.enabled || !PREVENT_KEYS.has(event.code)) return
+    if (!this.enabled) return
+    if (!event.repeat) this.activity = true
+    if (!PREVENT_KEYS.has(event.code)) return
     event.preventDefault()
     this.keys.add(event.code)
   }
@@ -127,6 +162,7 @@ class InputService {
 
   private onPointerDown = (event: PointerEvent) => {
     if (!this.enabled || this.pointerId !== null) return
+    this.activity = true
     this.pointerId = event.pointerId
     this.updatePointer(event)
   }
