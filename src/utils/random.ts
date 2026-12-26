@@ -25,6 +25,13 @@ export class Random {
     return ((value ^ (value >>> 14)) >>> 0) * UINT32_SCALE
   }
 
+  /** Generates a non-deterministic 32-bit seed for per-session content. */
+  public static seed(): number {
+    const values = new Uint32Array(1)
+    crypto.getRandomValues(values)
+    return values[0]
+  }
+
   public range(min: number, max: number): number {
     return min + (max - min) * this.next()
   }

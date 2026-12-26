@@ -8,6 +8,8 @@ export const PROPS = {
   /** Procedural star-system generation. */
   system: {
     baseAsteroidCount: 24,
+    orbitSpeed: 30,
+    satelliteOrbitSpeed: [0.11, 0.225] as [number, number],
     planetCount: { open: 3, loose: 4, dense: 5 } as Record<SectorKind, number>,
     densityMultiplier: { open: 1, loose: 1.8, dense: 2.6 } as Record<SectorKind, number>,
     kindWeights: [
@@ -24,7 +26,6 @@ export const PROPS = {
   },
   /** Asteroid belt population and debris scatter. */
   asteroidField: {
-    asteroidRadius: 100,
     directions: [
       [1, 0],
       [0.7, 0.7],
@@ -112,6 +113,8 @@ export const PROPS = {
   /** Environmental hazards. */
   hazards: {
     kinds: ['radiation', 'meteor-shower'] as readonly HazardKind[],
+    /** Chance a hazardous system contains a second hazard kind. */
+    secondKindChance: 0.25,
     radiation: {
       lengthFactor: 1.5,
       thicknessFactor: 0.2,

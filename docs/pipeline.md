@@ -90,8 +90,16 @@
 - Make auto repair to restore units integrity if hull is full.
 - Extend Hangar repair by repairing units (include repair cost calculation: the same price as for hull).
 
-## Visuals, VFX & Audio
-- Implement VFX: Lidar circles, Extractor rays (`░▓█▓░` 'texture_ray'), Tractor dotted lines, hull damage masks.
+## Visuals
+- Implement unit VFX:
+  - Extractor rays (`░▓█▓░` 'texture_ray' 1x5px stretched to "ray").
+  - Tractor Beam: Dotted line with head ('gripper' texture).
+- Implement ship VFX:
+  - Meteor shower impact animation.
+  - Radiation field energetic crackle animation.
+  - Hull damage mask.
+
+## Audio
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).
 - Add SFX (collisions, thrusters, extractors).
 - Use ToneService for UI sounds.

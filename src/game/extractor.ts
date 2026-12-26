@@ -108,7 +108,7 @@ export class ExtractorSystem {
 
     const working = new Set<number>()
     let power = 0
-    let drain = 0
+    let workingDrain = 0
     if (action) {
       for (let i = 0; i < this.units.length; i += 1) {
         const unit = this.units[i]
@@ -119,12 +119,12 @@ export class ExtractorSystem {
         if (unitPower <= 0 || unit.energy <= 0) continue
         working.add(i)
         power += unitPower
-        drain += unit.energy
+        workingDrain += unit.energy
       }
     }
 
     // Without enough battery charge for this step, extractors stop and cool.
-    if (working.size === 0 || power <= 0 || ship.energy < drain * deltaSeconds) {
+    if (working.size === 0 || power <= 0 || ship.energy < workingDrain * deltaSeconds) {
       this.coolAll(deltaSeconds)
       return 0
     }
@@ -158,7 +158,7 @@ export class ExtractorSystem {
       this.active = false
       this.activeUnitCount = 0
     }
-    return drain
+    return workingDrain
   }
 
   private heatUp(index: number, deltaSeconds: number) {

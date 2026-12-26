@@ -3,6 +3,7 @@ import type { ResolvedAsset } from '~/loader/types'
 export const assetsTexture: ResolvedAsset[] = [
   // Texture
   { alias: 'texture_ray', src: '/assets/ray.png' },
+  { alias: 'gripper', src: '/assets/gripper.svg' },
   // Ship
   { alias: 'ships_set', src: '/assets/ships_set.png' },
   { alias: 'jet_stream_set', src: '/assets/jet_stream_set.png' },

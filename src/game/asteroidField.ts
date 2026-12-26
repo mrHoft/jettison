@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js'
 
 import { MINERALS } from '~/data/minerals'
+import { SPACE_OBJECTS } from '~/data/spaceObjects'
 import type { BeltSpec, Mineral, StarSystem } from '~/data/types'
 import { PROPS } from '~/game/props'
 import { Random } from '~/utils/random'
@@ -10,7 +11,8 @@ const MINERAL_LIST = Object.values(MINERALS)
 const MINERAL_WEIGHT = MINERAL_LIST.reduce((sum, mineral) => sum + mineral.rarity, 0)
 const DEFAULT_SEED = 0x5eed1234
 const TAU = 6.283185307179586
-const { asteroidRadius, directions } = PROPS.asteroidField
+const { directions } = PROPS.asteroidField
+const { baseSize: asteroidBaseSize } = SPACE_OBJECTS.asteroid
 
 /** Owns orbiting belt asteroids and loose mineral chunks for the space screen. */
 export class AsteroidField extends Container {
@@ -80,7 +82,7 @@ export class AsteroidField extends Container {
     const mineral = this.pickMineral(rng)
     const amount = rng.int(6, 16) + (mineral.size - 1) * 2
     const sizeFactor = rng.range(0.78, 1.28)
-    const radius = (asteroidRadius + amount * 1.3) * sizeFactor * 0.2
+    const radius = (asteroidBaseSize + amount * 1.3) * sizeFactor * 0.2
 
     const asteroid = new Asteroid(mineral, amount, radius, rng)
     const orbitRadius = belt.radius + rng.range(-belt.width * 0.5, belt.width * 0.5)

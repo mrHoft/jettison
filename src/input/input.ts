@@ -63,7 +63,8 @@ class InputService {
   /**
    * Reads controls. A held pointer sets a direction relative to the ship's
    * screen position: pointing ahead engages thrust, pointing behind engages
-   * brake, and pointing to either side turns the ship toward it.
+   * brake, and pointing to either side turns the ship toward it. Holding the
+   * pointer also activates extractors.
    */
   public read(shipAngle = 0, shipX = 0, shipY = 0, shipSize = 100): ControlState {
     if (!this.enabled) return { thrust: 0, brake: 0, turn: 0, action: false }

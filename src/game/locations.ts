@@ -82,7 +82,6 @@ export class OrbitalStation extends SpaceLocation {
     this.applyOrbit()
 
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 2.2)
-    this.sprite.rotation += deltaSeconds * 0.08
 
     const ring = this.ring
     ring.clear()

@@ -74,7 +74,11 @@ Hull capacity, Cargo size, Unit/Module slot counts. Upgraded via hangar credits.
 ### Unit Visual Effects
 - **Lidar:** Thin dotted circle (extraction/scanner/tractor beam range).
 - **Extractors:** `░▓█▓░` 1x5px texture stretched into a "ray".
-- **Tractor Beam:** Dotted line to target.
+- **Tractor Beam:** Dotted line to target with head ('gripper' texture).
+
+### Hazard Visual Effects
+- Meteor shower impact animation.
+- Radiation field energetic crackle animation.
 
 ## 7. UI / UX
 ### Space HUD
@@ -90,6 +94,13 @@ Hull capacity, Cargo size, Unit/Module slot counts. Upgraded via hangar credits.
 - **Left Column:** Menu buttons (Cargo, Ships, Units, Modules, Upgrades, Refuel, Repair).
 - **Top-Right:** Credits display.
 - **Bottom:** Ship stats (Cargo, Hull, Fuel, Energy, Speed).
+
+## Unit/Module list item
+- Image.
+- Name.
+- Characteristics: numeric values with icon.weight/icon.power/icon.energy/icon.range.
+- Description.
+- Price with icon.credits. Sell price: price / 2 * integrity / 100.
 
 ### Menus
 - **Cargo:** List of minerals/items. Click to sell. "Sell All" button.

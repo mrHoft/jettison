@@ -20,6 +20,7 @@ import { world } from '~/game/world'
 import { input } from '~/input/input'
 import { gameState } from '~/state/state'
 import { clamp } from '~/utils/math'
+import { Random } from '~/utils/random'
 import { ScreenBase } from '~/screen/base'
 import { COLOR } from '~/ui/const'
 import { ScreenHeader } from '~/ui/header'
@@ -48,6 +49,7 @@ export class SpaceScreen extends ScreenBase {
   private modules: ModuleSystem
   private shipId = ''
   private shipRevision = -1
+  private readonly systemSeed = Random.seed()
   private system: StarSystem | null = null
   private star: SystemStar | null = null
   private nearLocation: SpaceLocation | null = null
@@ -176,6 +178,8 @@ export class SpaceScreen extends ScreenBase {
     this.ship.body.hull = profile.hull
     this.ship.body.fuel = profile.fuel
     this.ship.body.energy = this.ship.body.stats.energy
+    this.ship.body.vx = 0
+    this.ship.body.vy = 0
     this.cargoUsed = -1
     this.cargoCapacity = -1
     this.updateHud(false)
@@ -223,14 +227,14 @@ export class SpaceScreen extends ScreenBase {
   }
 
   private initSystem() {
-    const system = generateStarSystem()
+    const system = generateStarSystem(this.systemSeed)
     this.system = system
     world.system = system
     this.hazards.setKinds(system.hazards)
     this.header.setTitle(system.name)
     this.header.setSubtitle(`${SECTOR_KINDS[system.kind].label} · ${system.planets.length} planets · ${system.asteroidCount} asteroids`)
 
-    this.star = new SystemStar('star1', system.starRadius)
+    this.star = new SystemStar(system.starFrame, system.starRadius)
     this.starLayer.addChild(this.star)
     this.star.start()
     this.locations.populate(system)
