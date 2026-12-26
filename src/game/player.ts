@@ -20,7 +20,7 @@ export class PlayerShip extends Container {
   public readonly units: Unit[]
   public readonly modules: Module[]
   /** Slot indices for each entry in `units`, kept parallel as units are destroyed. */
-  private readonly unitSlots: number[] = []
+  public readonly unitSlots: number[] = []
   private readonly unitAnchors: AnchorPoint[]
   private readonly view: ShipView
 

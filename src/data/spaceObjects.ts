@@ -33,7 +33,7 @@ export const SPACE_OBJECTS = {
     alias: Array.from({ length: 16 }, (_, index) => `asteroid${String(index + 1).padStart(2, '0')}`)
   },
   satellite: {
-    alias: ['satellite01', 'satellite02'],
+    alias: Array.from({ length: 10 }, (_, index) => `asteroid${String(index + 1).padStart(2, '0')}`)
   },
   station: {
     alias: Array.from({ length: 8 }, (_, index) => `station${String(index + 1).padStart(2, '0')}`),

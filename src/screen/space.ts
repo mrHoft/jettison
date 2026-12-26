@@ -105,7 +105,7 @@ export class SpaceScreen extends ScreenBase {
     super()
     this.shipLayer.label = 'player-ship'
     this.ship = this.createShip()
-    this.extractor = new ExtractorSystem(this.ship.units)
+    this.extractor = new ExtractorSystem(this.ship.units, this.ship.unitSlots)
     this.tractor = new TractorSystem(this.ship.units)
     this.modules = new ModuleSystem(this.ship.modules)
     this.shipId = profile.shipId
@@ -140,7 +140,7 @@ export class SpaceScreen extends ScreenBase {
     this.ship.body.angle = angle
     this.ship.position.set(x, y)
     this.ship.scale.set(this.shipScale())
-    this.extractor = new ExtractorSystem(this.ship.units)
+    this.extractor = new ExtractorSystem(this.ship.units, this.ship.unitSlots)
     this.tractor = new TractorSystem(this.ship.units)
     this.modules = new ModuleSystem(this.ship.modules)
     this.shipId = profile.shipId
@@ -172,6 +172,7 @@ export class SpaceScreen extends ScreenBase {
   protected onMount() {
     if (profile.shipId !== this.shipId || profile.revision !== this.shipRevision) this.rebuildShip()
     this.unitStats.setUnits(profile.unitIds)
+    this.syncUnitHeat()
     this.ship.body.hull = profile.hull
     this.ship.body.fuel = profile.fuel
     this.cargoUsed = -1
@@ -313,7 +314,13 @@ export class SpaceScreen extends ScreenBase {
     this.updateCamera()
     this.updatePrompts()
     this.drawBeams()
+    this.syncUnitHeat()
     this.updateHud()
+  }
+
+  /** Mirrors extractor heat onto the matching unit slot indicators. */
+  private syncUnitHeat() {
+    this.extractor.forEachHeat((slot, heat) => this.unitStats.unit[slot]?.setHeat(heat))
   }
 
   /** Keeps the ship centered by moving the whole star system opposite its world position. */
@@ -383,8 +390,9 @@ export class SpaceScreen extends ScreenBase {
       }
       this.shipRevision = profile.revision
       this.unitStats.setUnits(profile.unitIds)
-      this.extractor.setUnits(this.ship.units)
+      this.extractor.setUnits(this.ship.units, this.ship.unitSlots)
       this.tractor.setUnits(this.ship.units)
+      this.syncUnitHeat()
       this.showAlert(`IMPACT ${Math.round(maxImpact)} · LOST ${lostUnits.join(', ')}`)
     } else if (totalDamage > 0) {
       this.showAlert(`HULL IMPACT -${Math.round(totalDamage)}`)

@@ -77,11 +77,12 @@
 - Sync UnitIndicator.setIcon with installing/removing modules (EquipmentPanel).
 - `src/ui/indicator/unit.ts` provides `UnitIndicator` (icon tile, masked heat gradient fill, integrity bar, one-shot red loss flash via ticker). `src/ui/unitStats.ts` provides `UnitStats` with one indicator per unit slot (including empty ones), mapped from unit type via `unitIcon()` in `src/data/units.ts`. Both screens initialize it on mount and position it in a right-side column (Hangar reserves a right gutter for its panels).
 
-## Task 11: Extractors overheat
+## Task 11: Extractors overheat (done)
 - Make UnitStats to provide public unit: UnitIndicator[].
 - Sync UnitIndicator.setIcon with with module destroying (SpaceScreen).
 - Add extractors overheat logic. Working extractors must call UnitStats.unit[n].setHeat(value). Extractor with overheat value>=100 must stop and begin to cool down.
 - Make extractors to stop if no enough energy.
+- `ExtractorSystem` tracks per-unit heat/overheat lockout, a restart pause after stopping, and unit slot indices from `PlayerShip.unitSlots`; `PROPS.extractor` tunes heat/cool rates, restart delay, `SpaceScreen.syncUnitHeat()` mirrors heat onto `UnitStats.unit[n]`, icons clear heat when changed/lost, and the system cools all extractors when idle, out of range, overheated or short of battery energy for the step.
 
 ## Unit integrity
 - Make units to have its own integrity value (0-100).

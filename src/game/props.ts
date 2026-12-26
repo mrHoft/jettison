@@ -24,7 +24,7 @@ export const PROPS = {
   },
   /** Asteroid belt population and debris scatter. */
   asteroidField: {
-    asteroidRadius: 64,
+    asteroidRadius: 100,
     directions: [
       [1, 0],
       [0.7, 0.7],
@@ -90,6 +90,19 @@ export const PROPS = {
     restitution: 0.45,
     asteroidPush: 0.15,
     asteroidRadiusFactor: 0.85,
+  },
+  /** Mining extractor heat and energy cut-off. */
+  extractor: {
+    /** Heat gained per second while mining (0..100 scale). */
+    heatRate: 12,
+    /** Heat lost per second while cooling. */
+    coolRate: 18,
+    /** Heat at which a working extractor overheats and stops. */
+    maxHeat: 100,
+    /** Heat an overheated extractor must cool to before firing again. */
+    resumeHeat: 35,
+    /** Seconds an extractor pauses after stopping before it can start again. */
+    restartDelay: 0.5,
   },
   /** Tractor beam collection. */
   tractor: {

@@ -91,6 +91,7 @@ export class UnitIndicator extends Container implements Indicator {
     if (icon === this.iconAlias) return
     const hadIcon = this.iconAlias !== null
     this.iconAlias = icon
+    this.setHeat(0)
     if (icon) {
       const texture = Texture.from(icon)
       this.icon.texture = texture

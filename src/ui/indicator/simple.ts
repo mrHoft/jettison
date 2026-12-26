@@ -35,7 +35,6 @@ export class SimpleIndicator extends Container implements Indicator {
   }
 
   public setValue(value: number | string) {
-    if (this.valueText.text === value) return
-    this.valueText.text = value
+    this.valueText.text = typeof value === 'string' ? value : value | 0
   }
 }
