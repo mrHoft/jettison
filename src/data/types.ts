@@ -40,7 +40,7 @@ export interface Unit {
   description: string
   /** Energy drain per second while active. */
   energy: number
-  /** Component weight used in the ship loadout calculations. */
+  /** Component weight used in ship loadout calculations and as max integrity. */
   weight: number
   /** Effect radius in px (extractor, tractor). */
   range?: number

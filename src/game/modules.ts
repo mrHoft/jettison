@@ -1,9 +1,10 @@
 import type { Module } from '~/data/types'
-import type { ShipBody } from '~/game/flight'
+import type { PlayerShip } from '~/game/player'
 
 /**
  * Runs passive ship modules. Fitted modules draw energy while the ship has
- * power; auto-repair modules restore hull at their `value` rate (hull/s).
+ * power; auto-repair modules restore hull at their `value` rate (hull/s) and
+ * repair unit integrity once the hull is full.
  */
 export class ModuleSystem {
   private readonly modules: Module[]
@@ -13,7 +14,8 @@ export class ModuleSystem {
   }
 
   /** Applies module effects and returns their total energy drain per second. */
-  public update(deltaSeconds: number, body: ShipBody): number {
+  public update(deltaSeconds: number, ship: PlayerShip): number {
+    const body = ship.body
     if (this.modules.length === 0 || !body.hasEnergy) return 0
 
     let drain = 0
@@ -22,8 +24,10 @@ export class ModuleSystem {
       drain += module.energy
       if (module.type === 'auto-repair') repairRate += module.value ?? 0
     }
-    if (repairRate > 0 && body.hull < body.stats.hull) {
-      body.repair(repairRate * deltaSeconds)
+    if (repairRate > 0) {
+      const amount = repairRate * deltaSeconds
+      if (body.hull < body.stats.hull) body.repair(amount)
+      else ship.repairUnits(amount)
     }
     return drain
   }

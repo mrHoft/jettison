@@ -229,7 +229,7 @@ export class HangarScreen extends ScreenBase {
   }
 
   private updateUnitStats() {
-    this.unitStats.setUnits(profile.unitIds)
+    this.unitStats.setUnits(profile.unitIds, profile.unitIntegrity)
     this.layoutUnitStats()
   }
 
@@ -396,10 +396,10 @@ export class HangarScreen extends ScreenBase {
   }
 
   private repair() {
-    const cost = profile.repairHull()
+    const cost = profile.repair()
     this.refresh()
     if (cost > 0) {
-      this.notify(`Hull repaired for ${formatCredits(cost)} cr.`, COLOR.cerulean)
+      this.notify(`Hull and units repaired for ${formatCredits(cost)} cr.`, COLOR.cerulean)
     }
   }
 

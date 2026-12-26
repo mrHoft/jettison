@@ -1,12 +1,11 @@
-import type { Unit } from '~/data/types'
 import type { AsteroidField } from '~/game/asteroidField'
 import { PROPS } from '~/game/props'
-import type { PlayerShip } from '~/game/player'
+import type { PlayerShip, UnitImpact } from '~/game/player'
 
 const {
   minImpactSpeed,
   damagePerSpeed,
-  destroyImpactSpeed,
+  unitDamageScale,
   restitution,
   asteroidPush,
   asteroidRadiusFactor,
@@ -15,7 +14,8 @@ const {
 export interface CollisionResult {
   impactSpeed: number
   damage: number
-  destroyedUnits: Unit[]
+  damagedUnits: UnitImpact[]
+  destroyedUnits: UnitImpact[]
 }
 
 /** Resolves overlap and damage for every asteroid currently touching the ship. */
@@ -59,15 +59,17 @@ export function resolveShipAsteroidCollisions(ship: PlayerShip, field: AsteroidF
       impactSpeed > minImpactSpeed
         ? (impactSpeed - minImpactSpeed) * damagePerSpeed
         : 0
-    if (damage > 0) body.damage(damage)
-
-    const destroyedUnits =
-      impactSpeed >= destroyImpactSpeed
-        ? ship.destroyUnitsOnSide(-nx, -ny)
-        : []
+    let damagedUnits: UnitImpact[] = []
+    let destroyedUnits: UnitImpact[] = []
+    if (damage > 0) {
+      body.damage(damage)
+      const unitImpact = ship.damageUnitsOnSide(-nx, -ny, damage * unitDamageScale)
+      damagedUnits = unitImpact.damaged
+      destroyedUnits = unitImpact.destroyed
+    }
 
     if (damage > 0 || destroyedUnits.length > 0) {
-      results.push({ impactSpeed, damage, destroyedUnits })
+      results.push({ impactSpeed, damage, damagedUnits, destroyedUnits })
     }
   }
 

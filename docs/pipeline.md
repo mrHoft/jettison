@@ -84,11 +84,20 @@
 - Make extractors to stop if no enough energy.
 - `ExtractorSystem` tracks per-unit heat/overheat lockout, a restart pause after stopping, and unit slot indices from `PlayerShip.unitSlots`; `PROPS.extractor` tunes heat/cool rates, restart delay, `SpaceScreen.syncUnitHeat()` mirrors heat onto `UnitStats.unit[n]`, icons clear heat when changed/lost, and the system cools all extractors when idle, out of range, overheated or short of battery energy for the step.
 
-## Unit integrity
+## Unit integrity (done)
 - Make units to have its own integrity value (0-100).
 - Make units to lost integrity on collisions and destroy only if integrity drop <= 0.
 - Make auto repair to restore units integrity if hull is full.
 - Extend Hangar repair by repairing units (include repair cost calculation: the same price as for hull).
+- `PlayerShip` tracks runtime `unitIntegrity` (0..unit weight, with unit weight as each unit's max integrity) parallel to fitted units, `damageUnitsOnSide` reduces side-impacted units and destroys only at zero, and `repairUnits` restores them. Collision unit damage is hull damage scaled by `PROPS.collision.unitDamageScale` (0.15) so light impacts wear units gradually instead of destroying them immediately. `profile` stores slot-aligned integrity, syncs it with space, includes missing unit integrity in `repairCost`, and `repair()` restores hull plus all fitted units. `ModuleSystem` auto-repairs hull first, then unit integrity once hull is full. `UnitStats.setUnits` normalizes profile integrities to 0-100% so both screens show live bars, and collisions report `damaged`/`destroyed` unit impacts.
+
+## Implement ship land/dock/launch mechanics:
+  - Change ship velocity to sync movement with planet/dock. The higher delta,- the longer animation.
+  - At the same time:
+    - Move ship from current position to planet/station x: size * 0.8 , y: 0 (land/dock from side). Or from x: size e* 0.8, y: 0 to x: size * 1.5, y: size * 1.5 for launch.
+    - Ship scale animation.
+  - Regular controls are disabled during animation.
+  - Any pointer/key action stops land/dock and return ship scale (with transition).
 
 ## Visuals
 - Implement unit VFX:

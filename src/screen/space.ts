@@ -10,7 +10,7 @@ import { ExtractorSystem } from '~/game/extractor'
 import { HazardSystem } from '~/game/hazards'
 import { LocationSystem, type SpaceLocation } from '~/game/locations'
 import { ModuleSystem } from '~/game/modules'
-import { PlayerShip } from '~/game/player'
+import { PlayerShip, type UnitImpact } from '~/game/player'
 import { profile } from '~/game/profile'
 import { DeepStarfield } from '~/game/starfield'
 import { SystemStar } from '~/game/obj/star'
@@ -19,7 +19,7 @@ import { TractorSystem } from '~/game/tractor'
 import { world } from '~/game/world'
 import { input } from '~/input/input'
 import { gameState } from '~/state/state'
-import { clamp } from '~/utils/math'
+import { clamp, ratioOf } from '~/utils/math'
 import { Random } from '~/utils/random'
 import { ScreenBase } from '~/screen/base'
 import { COLOR } from '~/ui/const'
@@ -125,6 +125,7 @@ export class SpaceScreen extends ScreenBase {
       profile.cargo,
       profile.stats,
       { generatorRate: profile.energyGeneration },
+      profile.unitIntegrity,
     )
     ship.body.hull = profile.hull
     ship.body.fuel = profile.fuel
@@ -173,8 +174,9 @@ export class SpaceScreen extends ScreenBase {
 
   protected onMount() {
     if (profile.shipId !== this.shipId || profile.revision !== this.shipRevision) this.rebuildShip()
-    this.unitStats.setUnits(profile.unitIds)
+    this.unitStats.setUnits(profile.unitIds, profile.unitIntegrity)
     this.syncUnitHeat()
+    this.ship.setUnitIntegrity(profile.unitIntegrity)
     this.ship.body.hull = profile.hull
     this.ship.body.fuel = profile.fuel
     this.ship.body.energy = this.ship.body.stats.energy
@@ -182,12 +184,14 @@ export class SpaceScreen extends ScreenBase {
     this.ship.body.vy = 0
     this.cargoUsed = -1
     this.cargoCapacity = -1
+    this.syncUnitIntegrity()
     this.updateHud(false)
     this.star?.start()
     input.setEnabled(true)
   }
 
   protected onUnmount() {
+    this.syncUnitIntegrity()
     profile.syncVitals(this.ship.body.hull, this.ship.body.fuel)
     this.star?.stop()
     input.setEnabled(false)
@@ -296,7 +300,7 @@ export class SpaceScreen extends ScreenBase {
     }
 
     const radiationDrain = this.hazards.update(deltaSeconds, this.ship)
-    const moduleDrain = this.modules.update(deltaSeconds, this.ship.body)
+    const moduleDrain = this.modules.update(deltaSeconds, this.ship)
     const extractorDrain = this.extractor.update(deltaSeconds, this.ship.body, this.field, controls.action && !near)
     const tractorDrain = this.tractor.update(deltaSeconds, this.ship.body, this.field)
     this.ship.update(
@@ -314,6 +318,7 @@ export class SpaceScreen extends ScreenBase {
     if (collisions.length > 0) this.handleCollisions(collisions)
     this.ship.position.set(this.ship.body.x, this.ship.body.y)
     profile.syncVitals(this.ship.body.hull, this.ship.body.fuel)
+    this.syncUnitIntegrity()
 
     this.nearLocation = this.locations.locationInRange(this.ship.body.x, this.ship.body.y)
     this.updateCamera()
@@ -326,6 +331,17 @@ export class SpaceScreen extends ScreenBase {
   /** Mirrors extractor heat onto the matching unit slot indicators. */
   private syncUnitHeat() {
     this.extractor.forEachHeat((slot, heat) => this.unitStats.unit[slot]?.setHeat(heat))
+  }
+
+  /** Mirrors unit integrity between the ship, profile and slot indicators. */
+  private syncUnitIntegrity() {
+    for (let i = 0; i < this.ship.units.length; i += 1) {
+      const slot = this.ship.unitSlots[i]
+      const max = this.ship.units[i].weight
+      const integrity = this.ship.unitIntegrity[i]
+      this.unitStats.unit[slot]?.setIntegrity(ratioOf(integrity, max) * 100)
+      profile.setUnitIntegrity(slot, integrity)
+    }
   }
 
   /** Keeps the ship centered by moving the whole star system opposite its world position. */
@@ -382,25 +398,28 @@ export class SpaceScreen extends ScreenBase {
   private handleCollisions(collisions: CollisionResult[]) {
     let totalDamage = 0
     let maxImpact = 0
-    const lostUnits: string[] = []
+    let damagedCount = 0
+    const destroyed: UnitImpact[] = []
     for (const hit of collisions) {
       totalDamage += hit.damage
       if (hit.impactSpeed > maxImpact) maxImpact = hit.impactSpeed
-      for (const unit of hit.destroyedUnits) lostUnits.push(unit.name)
+      damagedCount += hit.damagedUnits.length
+      for (const impact of hit.destroyedUnits) destroyed.push(impact)
     }
 
-    if (lostUnits.length > 0) {
-      for (const hit of collisions) {
-        for (const unit of hit.destroyedUnits) profile.loseUnit(unit.id)
-      }
+    if (destroyed.length > 0) {
+      for (const impact of destroyed) profile.loseUnitAt(impact.slot)
       this.shipRevision = profile.revision
-      this.unitStats.setUnits(profile.unitIds)
+      this.unitStats.setUnits(profile.unitIds, profile.unitIntegrity)
       this.extractor.setUnits(this.ship.units, this.ship.unitSlots)
       this.tractor.setUnits(this.ship.units)
+      this.syncUnitIntegrity()
       this.syncUnitHeat()
-      this.showAlert(`IMPACT ${Math.round(maxImpact)} · LOST ${lostUnits.join(', ')}`)
+      const lostNames = destroyed.map(impact => impact.unit.name)
+      this.showAlert(`IMPACT ${Math.round(maxImpact)} · LOST ${lostNames.join(', ')}`)
     } else if (totalDamage > 0) {
-      this.showAlert(`HULL IMPACT -${Math.round(totalDamage)}`)
+      const unitSuffix = damagedCount > 0 ? ' · UNITS DAMAGED' : ''
+      this.showAlert(`HULL IMPACT -${Math.round(totalDamage)}${unitSuffix}`)
     }
   }
 

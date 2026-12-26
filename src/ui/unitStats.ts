@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js'
 
-import { unitIcon } from '~/data/units'
+import { UNITS, unitIcon } from '~/data/units'
+import { ratioOf } from '~/utils/math'
 import { UnitIndicator } from '~/ui/indicator/unit'
 
 const PROPS = {
@@ -16,7 +17,7 @@ export class UnitStats extends Container {
     super()
   }
 
-  public setUnits(ids: readonly (string | null)[]) {
+  public setUnits(ids: readonly (string | null)[], integrities?: readonly number[]) {
     while (this.unit.length < ids.length) {
       const indicator = new UnitIndicator()
       this.unit.push(indicator)
@@ -29,7 +30,14 @@ export class UnitStats extends Container {
       indicator.destroy({ children: true })
     }
     for (let i = 0; i < this.unit.length; i += 1) {
-      this.unit[i].setIcon(unitIcon(ids[i]))
+      const id = ids[i]
+      this.unit[i].setIcon(unitIcon(id))
+      if (!id) {
+        this.unit[i].setIntegrity(0)
+        continue
+      }
+      const max = UNITS[id]?.weight ?? 0
+      this.unit[i].setIntegrity(ratioOf(integrities?.[i] ?? max, max) * 100)
     }
     this.reposition()
   }

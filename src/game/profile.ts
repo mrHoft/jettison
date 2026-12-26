@@ -43,6 +43,8 @@ class PlayerProfile {
   private readonly storedModules = new Map<string, number>()
   private readonly units: Slots = []
   private readonly modules: Slots = []
+  /** Unit integrity (0..unit weight) per fitted slot, aligned with `units`. */
+  private readonly integrities: number[] = []
   private _revision = 0
 
   constructor() {
@@ -74,6 +76,11 @@ class PlayerProfile {
   /** Fitted module ids indexed by ship-scheme slot. */
   public get moduleIds(): Readonly<Slots> {
     return this.modules
+  }
+
+  /** Fitted unit integrity (0..unit weight) indexed by ship-scheme slot. */
+  public get unitIntegrity(): ReadonlyArray<number> {
+    return this.integrities
   }
 
   /** Active ship statistics after upgrades and loadout weight penalty. */
@@ -162,9 +169,16 @@ class PlayerProfile {
     return this.stats.fuel
   }
 
-  /** Credits needed to restore the active hull to full. */
+  /** Credits needed to restore the active hull and all fitted units to full. */
   public get repairCost(): number {
-    const missing = this.maxHull - this.hull
+    const hullMissing = this.maxHull - this.hull
+    let missing = hullMissing > 0 ? hullMissing : 0
+    for (let slot = 0; slot < this.units.length; slot += 1) {
+      if (!this.units[slot]) continue
+      const max = this.maxIntegrityAt(slot)
+      const integrity = this.integrities[slot] ?? max
+      if (integrity < max) missing += max - integrity
+    }
     return missing > 0 ? ((missing * HULL_REPAIR_COST) + 0.999) | 0 : 0
   }
 
@@ -180,12 +194,24 @@ class PlayerProfile {
     this.fuel = fuel < 0 ? 0 : fuel > this.maxFuel ? this.maxFuel : fuel
   }
 
-  /** Repairs the active hull to full. Returns credits spent, or 0 if unavailable. */
-  public repairHull(): number {
+  /** Keeps one fitted unit's runtime integrity in sync with the space ship. */
+  public setUnitIntegrity(slot: number, value: number) {
+    if (slot < 0 || slot >= this.units.length || !this.units[slot]) return
+    if (slot >= this.integrities.length) return
+    const next = clamp(value, 0, this.maxIntegrityAt(slot))
+    if (this.integrities[slot] === next) return
+    this.integrities[slot] = next
+  }
+
+  /** Repairs the active hull and all fitted units to full. Returns credits spent, or 0 if unavailable. */
+  public repair(): number {
     const cost = this.repairCost
     if (cost <= 0 || this.credits < cost) return 0
     this.credits -= cost
     this.hull = this.maxHull
+    for (let slot = 0; slot < this.units.length; slot += 1) {
+      this.integrities[slot] = this.maxIntegrityAt(slot)
+    }
     return cost
   }
 
@@ -324,6 +350,7 @@ class PlayerProfile {
     }
     if (target >= slots.length || slots[target] !== null) return false
     slots[target] = id
+    if (kind === 'unit') this.integrities[target] = UNITS[id]?.weight ?? 0
     this.removeStored(kind, id, 1)
     this.touch()
     return true
@@ -335,18 +362,27 @@ class PlayerProfile {
     const id = slots[slot]
     if (!id) return null
     slots[slot] = null
+    if (kind === 'unit') this.integrities[slot] = 0
     this.addStored(kind, id, 1)
     this.touch()
     return id
   }
 
   /** Clears a fitted unit after it is destroyed in space. */
+  public loseUnitAt(slot: number): string | null {
+    if (slot < 0 || slot >= this.units.length) return null
+    const id = this.units[slot]
+    if (!id) return null
+    this.units[slot] = null
+    this.integrities[slot] = 0
+    this.touch()
+    return id
+  }
+
+  /** Clears a fitted unit by id after it is destroyed in space. */
   public loseUnit(unitId: string): boolean {
     const slot = this.units.indexOf(unitId)
-    if (slot < 0) return false
-    this.units[slot] = null
-    this.touch()
-    return true
+    return slot >= 0 && this.loseUnitAt(slot) !== null
   }
 
   // --- Upgrades ----------------------------------------------------------
@@ -401,6 +437,18 @@ class PlayerProfile {
     const counts = this.slotCountsFor(this.activeShipId)
     this.resizeSlots(this.units, counts.units, 'unit')
     this.resizeSlots(this.modules, counts.modules, 'module')
+    this.resizeIntegrity(counts.units)
+  }
+
+  private resizeIntegrity(size: number) {
+    while (this.integrities.length < size) this.integrities.push(0)
+    while (this.integrities.length > size) this.integrities.pop()
+  }
+
+  private maxIntegrityAt(slot: number): number {
+    const id = this.units[slot]
+    if (!id) return 0
+    return UNITS[id]?.weight ?? 0
   }
 
   private resizeSlots(slots: Slots, size: number, kind: EquipmentKind) {
@@ -413,8 +461,12 @@ class PlayerProfile {
 
   private installDefaults() {
     defaultUnitLoadout.forEach((id, slot) => {
-      if (slot < this.units.length && UNITS[id]) this.units[slot] = id
-      else this.addStored('unit', id, 1)
+      if (slot < this.units.length && UNITS[id]) {
+        this.units[slot] = id
+        this.integrities[slot] = UNITS[id].weight
+      } else {
+        this.addStored('unit', id, 1)
+      }
     })
     defaultModuleLoadout.forEach((id, slot) => {
       if (slot < this.modules.length && MODULES[id]) this.modules[slot] = id

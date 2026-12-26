@@ -10,8 +10,20 @@ import type { CargoHold } from '~/game/cargo'
 import { ShipBody, type FlightControls, type FlightTuning } from '~/game/flight'
 import { PROPS } from '~/game/props'
 import { ShipView } from '~/game/shipView'
+import { clamp } from '~/utils/math'
 
 const { defaultUnitLoadout, defaultModuleLoadout, shipCollisionRadius, sideImpactMargin } = PROPS.player
+
+export interface UnitImpact {
+  unit: Unit
+  slot: number
+  integrity: number
+}
+
+export interface UnitImpactResult {
+  damaged: UnitImpact[]
+  destroyed: UnitImpact[]
+}
 
 /** Player ship entity: physics body, fitted units, cargo and Pixi view. */
 export class PlayerShip extends Container {
@@ -21,6 +33,8 @@ export class PlayerShip extends Container {
   public readonly modules: Module[]
   /** Slot indices for each entry in `units`, kept parallel as units are destroyed. */
   public readonly unitSlots: number[] = []
+  /** Runtime integrity (0..unit weight) for each entry in `units`. */
+  public readonly unitIntegrity: number[] = []
   private readonly unitAnchors: AnchorPoint[]
   private readonly view: ShipView
 
@@ -31,6 +45,7 @@ export class PlayerShip extends Container {
     cargo?: CargoHold,
     stats?: ShipStats,
     tuning?: Partial<FlightTuning>,
+    unitIntegrity?: readonly number[],
   ) {
     super()
     const ship = SHIP_CATALOG[shipId] ?? SHIP_CATALOG[DEFAULT_SHIP_ID]
@@ -44,6 +59,7 @@ export class PlayerShip extends Container {
       if (!unit) return
       this.units.push(unit)
       this.unitSlots.push(slot)
+      this.unitIntegrity.push(clamp(unitIntegrity?.[slot] ?? unit.weight, 0, unit.weight))
     })
     this.modules = []
     for (const id of moduleIds) {
@@ -64,30 +80,68 @@ export class PlayerShip extends Container {
   }
 
   /**
-   * Destroys fitted units whose slot anchors lie on the impacted side.
+   * Damages fitted units whose slot anchors lie on the impacted side. Units
+   * are destroyed only when their integrity reaches zero.
    * `impactX`/`impactY` point from the ship toward the impact source in world space.
    */
-  public destroyUnitsOnSide(impactX: number, impactY: number): Unit[] {
+  public damageUnitsOnSide(impactX: number, impactY: number, damage: number): UnitImpactResult {
+    const result: UnitImpactResult = { damaged: [], destroyed: [] }
     const length = Math.hypot(impactX, impactY)
-    if (length <= 0) return []
+    if (length <= 0 || damage <= 0) return result
 
     const cos = Math.cos(this.body.angle)
     const sin = Math.sin(this.body.angle)
     const localX = (impactX * cos + impactY * sin) / length
     const localY = (-impactX * sin + impactY * cos) / length
 
-    const destroyed: Unit[] = []
     for (let i = this.unitSlots.length - 1; i >= 0; i -= 1) {
-      const anchor = this.unitAnchors[this.unitSlots[i]]
+      const slot = this.unitSlots[i]
+      const anchor = this.unitAnchors[slot]
       if (!anchor) continue
       const local = anchorToLocal(anchor)
       const alignment = local.x * localX + local.y * localY
       if (alignment <= sideImpactMargin) continue
-      destroyed.push(this.units[i])
-      this.units.splice(i, 1)
-      this.unitSlots.splice(i, 1)
+      const integrity = Math.max(0, this.unitIntegrity[i] - damage)
+      this.unitIntegrity[i] = integrity
+      const impact: UnitImpact = { unit: this.units[i], slot, integrity }
+      if (integrity <= 0) {
+        result.destroyed.push(impact)
+        this.units.splice(i, 1)
+        this.unitSlots.splice(i, 1)
+        this.unitIntegrity.splice(i, 1)
+      } else {
+        result.damaged.push(impact)
+      }
     }
-    return destroyed.reverse()
+    result.damaged.reverse()
+    result.destroyed.reverse()
+    return result
+  }
+
+  /** Applies profile unit integrity (indexed by ship slot) to the fitted units. */
+  public setUnitIntegrity(slotIntegrity: readonly number[]) {
+    for (let i = 0; i < this.unitSlots.length; i += 1) {
+      const slot = this.unitSlots[i]
+      const max = this.units[i].weight
+      this.unitIntegrity[i] = clamp(slotIntegrity[slot] ?? max, 0, max)
+    }
+  }
+
+  /** Restores unit integrity up to `amount` total. Returns the amount repaired. */
+  public repairUnits(amount: number): number {
+    if (amount <= 0) return 0
+    let remaining = amount
+    let repaired = 0
+    for (let i = 0; i < this.unitIntegrity.length && remaining > 0; i += 1) {
+      const max = this.units[i].weight
+      const missing = max - this.unitIntegrity[i]
+      if (missing <= 0) continue
+      const apply = missing < remaining ? missing : remaining
+      this.unitIntegrity[i] += apply
+      remaining -= apply
+      repaired += apply
+    }
+    return repaired
   }
 
   /** Converts a normalized ship scheme anchor into world coordinates. */

@@ -87,7 +87,8 @@ export const PROPS = {
   collision: {
     minImpactSpeed: 30,
     damagePerSpeed: 0.45,
-    destroyImpactSpeed: 180,
+    /** Fraction of hull impact damage applied to units on the impacted side. */
+    unitDamageScale: 0.05,
     restitution: 0.45,
     asteroidPush: 0.15,
     asteroidRadiusFactor: 0.85,

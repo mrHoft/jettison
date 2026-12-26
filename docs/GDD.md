@@ -17,6 +17,12 @@ Pilot a customizable space jet to mine asteroids, manage resources, and survive 
 - **Thrust/Braking:** Accelerate/decelerate. Inertia applies. Flight speed halves without fuel.
 - **Turning:** Rotates ship. Turn speed halves without fuel.
 - **Fuel & Energy:** Fuel depletes over time/thrust. Energy depletes based on active Units/Modules. Generator stops if fuel = 0. Units stop if energy = 0.
+- **Land/dock/launch mechanics:**
+  - Change ship velocity to sync movement with planet/dock. The higher delta,- the longer animation.
+  - At the same time:
+    - Move ship from current position to planet/station x: size * 0.8 , y: 0 (land/dock from side). Or from x: size e* 0.8, y: 0 to x: size * 1.5, y: size * 1.5 for launch.
+    - Ship scale animation.
+  - Controls are disabled during animation.
 
 ### Mining & Interaction
 - **Extractors:** Active mining tools. Require energy. Have "Range" and "Power" (yield speed).
@@ -24,9 +30,9 @@ Pilot a customizable space jet to mine asteroids, manage resources, and survive 
 - **Cargo:** Limited physical space. The greater the load, the lower thrust/turn speed.
 
 ### Damage & Hazards
-- **Collisions:** Asteroid impacts damage hull. High impact destroys units on the impacted side.
+- **Collisions:** Asteroid impacts damage hull and fitted units on the impacted side. Each unit's max integrity equals its weight; units are destroyed only when integrity reaches zero.
 - **Hazards:** Space anomalies (radiation drains energy), micro-meteorite showers (random hull damage).
-- **Repair:** Passive repair via "Auto-repair" modules, and via hangar services.
+- **Repair:** Passive auto-repair restores hull, then unit integrity once hull is full; hangar services restore both.
 
 ## 3. Controls
 - **Turn:** `A`/`D` or `Left`/`Right` keys.
@@ -56,7 +62,7 @@ Ships have predefined anchor points for Engines, Units (Active), and Modules (Pa
 - **Shield Generator:** Absorbs hull damage.
 
 ### Modules (Passive Systems - Require Energy)
-- **Auto-Repair:** Slowly restores hull.
+- **Auto-Repair:** Slowly restores hull, then unit integrity when hull is full.
 - **Signal Amplifiers:** Boost Extractor/Tractor range.
 - **Mineral Scanner:** Highlights high-value asteroids on HUD.
 - **Lidar:** Shows extractors, scanner, tractor beam range on HUD.
@@ -65,7 +71,7 @@ Ships have predefined anchor points for Engines, Units (Active), and Modules (Pa
 Hull capacity, Cargo size, Unit/Module slot counts. Upgraded via hangar credits.
 
 ## 6. Visuals & Effects
-### Space Jet (Top-Down)
+### Space Ship (Top-Down)
 - 12 ship variants (defined in `ship.scheme.ts`).
 - **Engines:** Main (wide or two narrow), Turn (two thin, rotated -45° and -315°).
 - **Animations:** Thrust (main), Turning (side + `scale.x` tilt effect), Braking (both side).
@@ -100,7 +106,7 @@ Hull capacity, Cargo size, Unit/Module slot counts. Upgraded via hangar credits.
 - Name.
 - Characteristics: numeric values with icon.weight/icon.power/icon.energy/icon.range.
 - Description.
-- Price with icon.credits. Sell price: price / 2 * integrity / 100.
+- Price with icon.credits. Sell price: price / 2 * integrity / weight.
 
 ### Menus
 - **Cargo:** List of minerals/items. Click to sell. "Sell All" button.
