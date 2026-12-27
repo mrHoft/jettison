@@ -1,4 +1,5 @@
 import type { HazardKind, SectorKind } from '~/data/types'
+import { COLOR } from '~/ui/const'
 
 /**
  * Central registry of gameplay tuning constants, grouped by owning system.
@@ -42,9 +43,35 @@ export const PROPS = {
     dotCount: 220,
     parallaxFactor: 0.08,
   },
-  /** Ship engine jet animation. */
+  /** Ship engine jet animation and hull damage overlay. */
   shipView: {
     jetFrames: Array.from({ length: 8 }, (_, index) => `jet_stream_${String(index + 1).padStart(2, '0')}`),
+    damage: {
+      patches: 14,
+      minRadius: 9,
+      maxRadius: 22,
+      spread: 58,
+      alpha: 0.55,
+      flashBoost: 0.45,
+      flashTime: 0.3,
+    },
+  },
+  /** Unit visual effects (extractor rays and tractor beam). */
+  unitVfx: {
+    extractor: {
+      rayWidth: 7,
+      alpha: 0.85,
+      pulseRate: 18,
+      color: COLOR.orange80
+    },
+    tractor: {
+      dotSpacing: 6,
+      dotRadius: 2,
+      flowSpeed: 45,
+      headScale: 0.34,
+      headPulse: 0.05,
+      color: 0xc0c0c0
+    },
   },
   /** Autopilot steering and arrival behavior. */
   autopilot: {
@@ -127,6 +154,9 @@ export const PROPS = {
   tractor: {
     collectRadius: 26,
     maxChunkSpeed: 260,
+    /** Speed (px/s) at which the beam reaches a mineral before pulling starts. */
+    beamSpeed: 320,
+    minTravelTime: 0.15,
   },
   /** Environmental hazards. */
   hazards: {
@@ -143,6 +173,14 @@ export const PROPS = {
       duration: [12, 21] as [number, number],
       cooldown: [18, 32] as [number, number],
       speedRange: [25, 45] as [number, number],
+      crackle: {
+        frames: Array.from({ length: 9 }, (_, index) => `crackle_${String(index + 1).padStart(2, '0')}`),
+        frameTime: 0.085,
+        count: 6,
+        scaleX: 1.1,
+        scaleY: 1.35,
+        alpha: 0.8,
+      },
     },
     shower: {
       firstDelay: [22, 34] as [number, number],
@@ -154,6 +192,12 @@ export const PROPS = {
       damage: [10, 20] as [number, number],
       spawnRate: 16,
       life: 2.6,
+      impact: {
+        frames: Array.from({ length: 16 }, (_, index) => `explosion_${String(index + 1).padStart(2, '0')}`),
+        frameTime: 0.04,
+        scale: [0.8, 1.15] as [number, number],
+        spread: 24,
+      },
     },
   },
   /** Shared world state fallbacks. */

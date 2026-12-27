@@ -166,6 +166,6 @@ export class PlayerShip extends Container {
     this.body.update(deltaSeconds, flight, energyDrain)
     this.position.set(this.body.x, this.body.y)
     this.rotation = this.body.angle
-    this.view.update(deltaSeconds * 1000, flight)
+    this.view.update(deltaSeconds * 1000, flight, this.body.hullRatio)
   }
 }

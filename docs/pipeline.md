@@ -102,14 +102,15 @@
   - Any pointer/key action stops land/dock and return ship scale (with transition).
   - `src/game/landing.ts` (`LandingSystem`, tuned by `PROPS.landing`) animates docking/landing from the ship's position to `radius * 0.8` on the body's side and launch from there to `radius * 1.5` on both axes, deriving duration from travel distance and syncing ship offset/velocity to the moving orbit. `SpaceScreen` runs docking/launching with regular controls and gameplay paused, transitions to the hangar after docking completes, launches from the docked body on return, and cancels active animations into a smooth scale recovery when any fresh pointer/key input arrives. Launch begins with the ship rotated `Math.PI / 4`; animation durations are doubled via `PROPS.landing`. Interactive locations expose body `Rectangle` hitboxes with `pointerover`/`pointerout` handlers updating the shared `target.current` (`src/game/target.ts`); pointer-triggered docking requires `target.current === near` with no per-tick hit test, while Space/buttons still work.
 
-## Visuals
+## Visuals (done)
 - Implement unit VFX:
   - Extractor rays (`░▓█▓░` 'texture_ray' 1x5px stretched to "ray").
   - Tractor Beam: Dotted line with head ('gripper' texture).
 - Implement ship VFX:
-  - Meteor shower impact animation.
-  - Radiation field energetic crackle animation.
+  - Meteor shower impact animation (explosion_01-16 64x64px).
+  - Radiation field energetic crackle animation (crackle_01-09 200x200px).
   - Hull damage mask.
+- `src/game/unitVfx.ts` (`UnitVfx`) renders pulsed `texture_ray` beams from extractor anchors with a target ring, plus a two-stage cerulean tractor beam: the beam front travels outward from the ship to the mineral with outward-flowing dots and a moving `gripper`, then the gripper locks on and dots flow back toward the ship while the mineral is pulled in; `SpaceScreen` hosts it in the world layer and clears it while landing/unmounted. `HazardSystem` plays 16-frame meteor impact explosions near the centered ship on hull hits and loops 9-frame radiation crackle sprites across the active radiation band. `ShipView` reveals a seeded red damage overlay masked to growing blotches as hull health drops, flashing on fresh damage.
 
 ## Audio
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).

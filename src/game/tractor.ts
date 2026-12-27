@@ -4,17 +4,25 @@ import type { AsteroidField } from '~/game/asteroidField'
 import type { ShipBody } from '~/game/flight'
 import { PROPS } from '~/game/props'
 
-const { collectRadius, maxChunkSpeed } = PROPS.tractor
+const { collectRadius, maxChunkSpeed, beamSpeed, minTravelTime } = PROPS.tractor
+
+export type TractorStage = 'travel' | 'pull'
 
 /**
- * Tractor beam. Automatically pulls the nearest collectible loose mineral in
- * range into the cargo bay. Active beams drain energy until the chunk is in.
+ * Tractor beam. Automatically targets the nearest collectible loose mineral in
+ * range: first the beam travels to the chunk, then it pulls it into the cargo bay.
+ * Active beams drain energy until the chunk is in.
  */
 export class TractorSystem {
   private units: Unit[] = []
   public range = 0
   public target: LooseMineral | null = null
   public active = false
+  public stage: TractorStage = 'travel'
+  public travelProgress = 0
+  private travelTarget: LooseMineral | null = null
+  private travelElapsed = 0
+  private travelDuration = minTravelTime
 
   constructor(units: Unit[]) {
     this.setUnits(units)
@@ -24,15 +32,17 @@ export class TractorSystem {
   public setUnits(units: Unit[]) {
     this.units = units.filter(unit => unit.type === 'tractor')
     this.range = this.units.reduce((max, unit) => Math.max(max, unit.range ?? 0), 0)
-    this.target = null
-    this.active = false
+    this.resetTravel()
   }
 
   /** Simulates one step and returns the energy drain (per second) of active units. */
   public update(deltaSeconds: number, ship: ShipBody, field: AsteroidField): number {
     this.target = null
     this.active = false
-    if (this.units.length === 0 || this.range <= 0 || !ship.hasEnergy) return 0
+    if (this.units.length === 0 || this.range <= 0 || !ship.hasEnergy) {
+      this.resetTravel()
+      return 0
+    }
 
     let nearest: LooseMineral | null = null
     let nearestDistance = Infinity
@@ -44,7 +54,10 @@ export class TractorSystem {
         nearestDistance = distance
       }
     }
-    if (!nearest) return 0
+    if (!nearest) {
+      this.resetTravel()
+      return 0
+    }
 
     let power = 0
     let drain = 0
@@ -53,10 +66,27 @@ export class TractorSystem {
       power += unit.power ?? 0
       drain += unit.energy
     }
-    if (power <= 0 || drain <= 0) return 0
+    if (power <= 0 || drain <= 0) {
+      this.resetTravel()
+      return 0
+    }
 
     this.target = nearest
     this.active = true
+    if (this.travelTarget !== nearest) {
+      this.travelTarget = nearest
+      this.travelElapsed = 0
+      this.travelDuration = Math.max(minTravelTime, nearestDistance / beamSpeed)
+      this.stage = 'travel'
+      this.travelProgress = 0
+    }
+
+    if (this.stage === 'travel') {
+      this.travelElapsed += deltaSeconds
+      this.travelProgress = Math.min(1, this.travelElapsed / this.travelDuration)
+      if (this.travelProgress < 1) return drain
+      this.stage = 'pull'
+    }
 
     const dx = ship.x - nearest.x
     const dy = ship.y - nearest.y
@@ -75,8 +105,19 @@ export class TractorSystem {
       if (added > 0) {
         field.removeChunk(nearest)
         this.target = null
+        this.resetTravel()
       }
     }
     return drain
+  }
+
+  private resetTravel() {
+    this.target = null
+    this.active = false
+    this.stage = 'travel'
+    this.travelProgress = 0
+    this.travelTarget = null
+    this.travelElapsed = 0
+    this.travelDuration = minTravelTime
   }
 }

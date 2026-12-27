@@ -17,12 +17,12 @@ export interface ShipScheme {
 export const SHIP_FRAME_SIZE = 200
 
 // Engine jet stream width
-const wide = 20, narrow = 10, thin = 8
+const wide = 28, narrow = 16, thin = 10
 
 const slots = (...points: [number, number][]): AnchorPoint[] => points.map(([x, y]) => ({ x, y }))
 
 const mainWide: EngineAnchor[] = [{ x: 0.5, y: 0.9, w: wide }]
-const mainDual: EngineAnchor[] = [{ x: 0.4, y: 0.9, w: narrow }, { x: 0.6, y: 0.9, w: narrow }]
+const mainDual: EngineAnchor[] = [{ x: 0.43, y: 0.9, w: narrow }, { x: 0.57, y: 0.9, w: narrow }]
 const sideJets: EngineAnchor[] = [{ x: 0.3, y: 0.7, w: 8 }, { x: 0.7, y: 0.7, w: thin }]
 
 const extractorPair = slots([0.4, 0.4], [0.6, 0.4])

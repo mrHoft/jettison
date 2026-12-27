@@ -18,6 +18,7 @@ export const spriteSheet: Record<string, SpritesheetData> = {
     },
     meta: { scale: 1 }
   },
+  // Ship animation
   jet_stream_set: {
     frames: {
       'jet_stream_01': { frame: { x: 0, y: 0, w: 40, h: 80 } },
@@ -28,6 +29,41 @@ export const spriteSheet: Record<string, SpritesheetData> = {
       'jet_stream_06': { frame: { x: 200, y: 0, w: 40, h: 80 } },
       'jet_stream_07': { frame: { x: 240, y: 0, w: 40, h: 80 } },
       'jet_stream_08': { frame: { x: 280, y: 0, w: 40, h: 80 } },
+    },
+    meta: { scale: 1 }
+  },
+  crackle_set: {
+    frames: {
+      'crackle_01': { frame: { x: 0, y: 0, w: 200, h: 200 } },
+      'crackle_02': { frame: { x: 200, y: 0, w: 200, h: 200 } },
+      'crackle_03': { frame: { x: 400, y: 0, w: 200, h: 200 } },
+      'crackle_04': { frame: { x: 0, y: 200, w: 200, h: 200 } },
+      'crackle_05': { frame: { x: 200, y: 200, w: 200, h: 200 } },
+      'crackle_06': { frame: { x: 400, y: 200, w: 200, h: 200 } },
+      'crackle_07': { frame: { x: 0, y: 400, w: 200, h: 200 } },
+      'crackle_08': { frame: { x: 200, y: 400, w: 200, h: 200 } },
+      'crackle_09': { frame: { x: 400, y: 400, w: 200, h: 200 } },
+    },
+    meta: { scale: 1 }
+  },
+  explosion_set: {
+    frames: {
+      'explosion_01': { frame: { x: 0, y: 0, w: 64, h: 64 } },
+      'explosion_02': { frame: { x: 64, y: 0, w: 64, h: 64 } },
+      'explosion_03': { frame: { x: 128, y: 0, w: 64, h: 64 } },
+      'explosion_04': { frame: { x: 192, y: 0, w: 64, h: 64 } },
+      'explosion_05': { frame: { x: 0, y: 64, w: 64, h: 64 } },
+      'explosion_06': { frame: { x: 64, y: 64, w: 64, h: 64 } },
+      'explosion_07': { frame: { x: 128, y: 64, w: 64, h: 64 } },
+      'explosion_08': { frame: { x: 192, y: 64, w: 64, h: 64 } },
+      'explosion_09': { frame: { x: 0, y: 128, w: 64, h: 64 } },
+      'explosion_10': { frame: { x: 64, y: 128, w: 64, h: 64 } },
+      'explosion_11': { frame: { x: 128, y: 128, w: 64, h: 64 } },
+      'explosion_12': { frame: { x: 192, y: 128, w: 64, h: 64 } },
+      'explosion_13': { frame: { x: 0, y: 192, w: 64, h: 64 } },
+      'explosion_14': { frame: { x: 64, y: 192, w: 64, h: 64 } },
+      'explosion_15': { frame: { x: 128, y: 192, w: 64, h: 64 } },
+      'explosion_16': { frame: { x: 192, y: 192, w: 64, h: 64 } },
     },
     meta: { scale: 1 }
   },

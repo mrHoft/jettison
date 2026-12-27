@@ -6,7 +6,11 @@ export const assetsTexture: ResolvedAsset[] = [
   { alias: 'gripper', src: '/assets/gripper.svg' },
   // Ship
   { alias: 'ships_set', src: '/assets/ships_set.png' },
+  // Animation
   { alias: 'jet_stream_set', src: '/assets/jet_stream_set.png' },
+  { alias: 'explosion_set', src: '/assets/explosion_set.png' },
+  { alias: 'crackle_set', src: '/assets/crackle_set.png' },
+  // Module
   { alias: 'engine_set', src: '/assets/engine_set.png' },
   { alias: 'turn_engine_set', src: '/assets/turn_engine_set.png' },
   { alias: 'extractor_set', src: '/assets/extractor_set.png' },

@@ -1,4 +1,4 @@
-import { Container, Graphics } from 'pixi.js'
+import { Container } from 'pixi.js'
 
 import { SECTOR_KINDS } from '~/data/sectors'
 import { SHIP_FRAME_SIZE } from '~/data/ship.scheme'
@@ -18,6 +18,7 @@ import { SystemStar } from '~/game/obj/star'
 import { generateStarSystem } from '~/game/starSystem'
 import { target } from '~/game/target'
 import { TractorSystem } from '~/game/tractor'
+import { UnitVfx } from '~/game/unitVfx'
 import { world } from '~/game/world'
 import { input } from '~/input/input'
 import { gameState } from '~/state/state'
@@ -44,7 +45,7 @@ export class SpaceScreen extends ScreenBase {
   private readonly hazards = new HazardSystem()
   private readonly autopilot = new Autopilot()
   private readonly landing = new LandingSystem()
-  private readonly beams = new Graphics()
+  private readonly unitVfx = new UnitVfx()
   private readonly shipLayer = new Container()
   private ship: PlayerShip
   private extractor: ExtractorSystem
@@ -161,7 +162,7 @@ export class SpaceScreen extends ScreenBase {
   }
 
   protected build(layer: Container) {
-    this.systemLayer.addChild(this.starLayer, this.locations, this.field, this.shipLayer, this.beams)
+    this.systemLayer.addChild(this.starLayer, this.locations, this.field, this.shipLayer, this.unitVfx)
     layer.addChild(
       this.stars,
       this.systemLayer,
@@ -204,6 +205,7 @@ export class SpaceScreen extends ScreenBase {
 
   protected onUnmount() {
     target.current = null
+    this.unitVfx.clear()
     if (this.landing.active) this.landing.cancel()
     this.syncUnitIntegrity()
     profile.syncVitals(this.ship.body.hull, this.ship.body.fuel)
@@ -344,7 +346,7 @@ export class SpaceScreen extends ScreenBase {
     this.nearLocation = this.locations.locationInRange(this.ship.body.x, this.ship.body.y)
     this.updateCamera()
     this.updatePrompts()
-    this.drawBeams()
+    this.unitVfx.update(deltaSeconds, this.ship, this.extractor, this.tractor)
     this.syncUnitHeat()
     this.updateHud()
   }
@@ -448,7 +450,7 @@ export class SpaceScreen extends ScreenBase {
     profile.syncVitals(body.hull, body.fuel)
     this.syncUnitIntegrity()
     this.syncUnitHeat()
-    this.beams.clear()
+    this.unitVfx.clear()
     this.updateCamera()
     this.updateHud()
 
@@ -519,34 +521,6 @@ export class SpaceScreen extends ScreenBase {
   private showAlert(text: string, seconds = 2.2) {
     this.alert.text = text
     this.alertTimer = seconds
-  }
-
-  private drawBeams() {
-    this.beams.clear()
-
-    const target = this.extractor.target
-    if (this.extractor.active && target && !target.depleted) {
-      const anchors = this.ship.scheme.extractor
-      const count = Math.min(this.extractor.activeUnitCount, anchors.length)
-      for (let i = 0; i < count; i += 1) {
-        const start = this.ship.getAnchorWorld(anchors[i])
-        this.beams
-          .moveTo(start.x, start.y)
-          .lineTo(target.x, target.y)
-          .stroke({ width: 2, color: COLOR.orange80, alpha: 0.72 })
-      }
-      this.beams
-        .circle(target.x, target.y, target.radius + 4)
-        .stroke({ width: 1, color: COLOR.orange80, alpha: 0.28 })
-    }
-
-    const chunk = this.tractor.target
-    if (this.tractor.active && chunk) {
-      this.beams
-        .moveTo(this.ship.body.x, this.ship.body.y)
-        .lineTo(chunk.x, chunk.y)
-        .stroke({ width: 1.5, color: COLOR.cerulean, alpha: 0.6 })
-    }
   }
 
   private updateHud(animate = true) {
