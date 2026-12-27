@@ -35,7 +35,7 @@ import { UnitStats } from '~/ui/unitStats'
 const MARGIN = 44
 const MENU_SIZE = 64
 
-export class SpaceScreen extends ScreenBase {
+export class StarSystemScreen extends ScreenBase {
   protected readonly name = 'space'
   private readonly stars = new DeepStarfield()
   private readonly systemLayer = new Container()

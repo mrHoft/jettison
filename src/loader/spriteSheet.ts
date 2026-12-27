@@ -67,6 +67,23 @@ export const spriteSheet: Record<string, SpritesheetData> = {
     },
     meta: { scale: 1 }
   },
+  wormhole_set: {
+    frames: {
+      'wormhole_01': { frame: { x: 0, y: 0, w: 100, h: 200 } },
+      'wormhole_02': { frame: { x: 100, y: 0, w: 100, h: 200 } },
+      'wormhole_03': { frame: { x: 200, y: 0, w: 100, h: 200 } },
+      'wormhole_04': { frame: { x: 300, y: 0, w: 100, h: 200 } },
+      'wormhole_05': { frame: { x: 400, y: 0, w: 100, h: 200 } },
+      'wormhole_06': { frame: { x: 500, y: 0, w: 100, h: 200 } },
+      'wormhole_07': { frame: { x: 600, y: 0, w: 100, h: 200 } },
+      'wormhole_08': { frame: { x: 700, y: 0, w: 100, h: 200 } },
+      'wormhole_09': { frame: { x: 800, y: 0, w: 100, h: 200 } },
+      'wormhole_10': { frame: { x: 900, y: 0, w: 100, h: 200 } },
+      'wormhole_11': { frame: { x: 1000, y: 0, w: 100, h: 200 } },
+      'wormhole_12': { frame: { x: 1100, y: 0, w: 100, h: 200 } },
+    },
+    meta: { scale: 1 }
+  },
   star1_set: {
     frames: {
       'star1_01': { frame: { x: 0, y: 0, w: 200, h: 200 } },

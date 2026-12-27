@@ -67,7 +67,7 @@
   - Sectioned bottom stats arcs (reuse Space HUD components but show max values).
   - Cargo display.
   - Remove textual stats.
-- `src/ui/shipHud.ts` provides shared `ShipHud` / `StatArc` / `CargoGauge`: 12-section arcs for speed, fuel, hull and energy with a numeric readout under each arc (gains flash `COLOR.green` then settle to normal, losses flash `COLOR.red` before clearing), plus a rounded cargo bar sectioned by capacity and colored by mineral stacks. `SpaceScreen` feeds live ship/cargo values and moved the controls hint to the top. `src/ui/shipStats.ts` provides the separate Hangar `ShipStats` row in order engine, turn, fuel, cargo, hull, auto-repair, battery: square numeric stat badges, current fuel/hull arcs, cargo gauge, and a battery-style generator gauge (no icon) scaled by generation vs max energy consumption (red when consumption >= generation). Both screens dropped their textual stat readouts.
+- `src/ui/shipHud.ts` provides shared `ShipHud` / `StatArc` / `CargoGauge`: 12-section arcs for speed, fuel, hull and energy with a numeric readout under each arc (gains flash `COLOR.green` then settle to normal, losses flash `COLOR.red` before clearing), plus a rounded cargo bar sectioned by capacity and colored by mineral stacks. `StarSystemScreen` feeds live ship/cargo values and moved the controls hint to the top. `src/ui/shipStats.ts` provides the separate Hangar `ShipStats` row in order engine, turn, fuel, cargo, hull, auto-repair, battery: square numeric stat badges, current fuel/hull arcs, cargo gauge, and a battery-style generator gauge (no icon) scaled by generation vs max energy consumption (red when consumption >= generation). Both screens dropped their textual stat readouts.
 
 ## UnitStats (done)
 - Based on src/ui/indicator/simple.ts, make UnitIndicator component: rounded square with icon and integrity bar at bottom. Public methods:
@@ -81,10 +81,10 @@
 
 ## Extractors overheat (done)
 - Make UnitStats to provide public unit: UnitIndicator[].
-- Sync UnitIndicator.setIcon with with module destroying (SpaceScreen).
+- Sync UnitIndicator.setIcon with with module destroying (StarSystemScreen).
 - Add extractors overheat logic. Working extractors must call UnitStats.unit[n].setHeat(value). Extractor with overheat value>=100 must stop and begin to cool down.
 - Make extractors to stop if no enough energy.
-- `ExtractorSystem` tracks per-unit heat/overheat lockout, a restart pause after stopping, and unit slot indices from `PlayerShip.unitSlots`; `PROPS.extractor` tunes heat/cool rates, restart delay, `SpaceScreen.syncUnitHeat()` mirrors heat onto `UnitStats.unit[n]`, icons clear heat when changed/lost, and the system cools all extractors when idle, out of range, overheated or short of battery energy for the step.
+- `ExtractorSystem` tracks per-unit heat/overheat lockout, a restart pause after stopping, and unit slot indices from `PlayerShip.unitSlots`; `PROPS.extractor` tunes heat/cool rates, restart delay, `StarSystemScreen.syncUnitHeat()` mirrors heat onto `UnitStats.unit[n]`, icons clear heat when changed/lost, and the system cools all extractors when idle, out of range, overheated or short of battery energy for the step.
 
 ## Unit integrity (done)
 - Make units to have its own integrity value (0-100).
@@ -100,7 +100,7 @@
     - Ship scale animation.
   - Regular controls are disabled during animation.
   - Any pointer/key action stops land/dock and return ship scale (with transition).
-  - `src/game/landing.ts` (`LandingSystem`, tuned by `PROPS.landing`) animates docking/landing from the ship's position to `radius * 0.8` on the body's side and launch from there to `radius * 1.5` on both axes, deriving duration from travel distance and syncing ship offset/velocity to the moving orbit. `SpaceScreen` runs docking/launching with regular controls and gameplay paused, transitions to the hangar after docking completes, launches from the docked body on return, and cancels active animations into a smooth scale recovery when any fresh pointer/key input arrives. Launch begins with the ship rotated `Math.PI / 4`; animation durations are doubled via `PROPS.landing`. Interactive locations expose body `Rectangle` hitboxes with `pointerover`/`pointerout` handlers updating the shared `target.current` (`src/game/target.ts`); pointer-triggered docking requires `target.current === near` with no per-tick hit test, while Space/buttons still work.
+  - `src/game/landing.ts` (`LandingSystem`, tuned by `PROPS.landing`) animates docking/landing from the ship's position to `radius * 0.8` on the body's side and launch from there to `radius * 1.5` on both axes, deriving duration from travel distance and syncing ship offset/velocity to the moving orbit. `StarSystemScreen` runs docking/launching with regular controls and gameplay paused, transitions to the hangar after docking completes, launches from the docked body on return, and cancels active animations into a smooth scale recovery when any fresh pointer/key input arrives. Launch begins with the ship rotated `Math.PI / 4`; animation durations are doubled via `PROPS.landing`. Interactive locations expose body `Rectangle` hitboxes with `pointerover`/`pointerout` handlers updating the shared `target.current` (`src/game/target.ts`); pointer-triggered docking requires `target.current === near` with no per-tick hit test, while Space/buttons still work.
 
 ## Visuals (done)
 - Implement unit VFX:
@@ -110,7 +110,20 @@
   - Meteor shower impact animation (explosion_01-16 64x64px).
   - Radiation field energetic crackle animation (crackle_01-09 200x200px).
   - Hull damage mask.
-- `src/game/unitVfx.ts` (`UnitVfx`) renders pulsed `texture_ray` beams from extractor anchors with a target ring, plus a two-stage cerulean tractor beam: the beam front travels outward from the ship to the mineral with outward-flowing dots and a moving `gripper`, then the gripper locks on and dots flow back toward the ship while the mineral is pulled in; `SpaceScreen` hosts it in the world layer and clears it while landing/unmounted. `HazardSystem` plays 16-frame meteor impact explosions near the centered ship on hull hits and loops 9-frame radiation crackle sprites across the active radiation band. `ShipView` reveals a seeded red damage overlay masked to growing blotches as hull health drops, flashing on fresh damage.
+- `src/game/unitVfx.ts` (`UnitVfx`) renders pulsed `texture_ray` beams from extractor anchors with a target ring, plus a two-stage cerulean tractor beam: the beam front travels outward from the ship to the mineral with outward-flowing dots and a moving `gripper`, then the gripper locks on and dots flow back toward the ship while the mineral is pulled in; `StarSystemScreen` hosts it in the world layer and clears it while landing/unmounted. `HazardSystem` plays 16-frame meteor impact explosions near the centered ship on hull hits and loops 9-frame radiation crackle sprites across the active radiation band. `ShipView` reveals a seeded red damage overlay masked to growing blotches as hull health drops, flashing on fresh damage.
+
+## Asteroid sector
+Create AsteroidSectorScreen (similar to src/screen/starSystem.ts):
+- Both for SECTOR_KINDS.loose and dense.
+- Field with asteroids, each with its own vector, velocity and rotation.
+- Handle asteroid collision.
+- One animated wormhole (wormhole_01 - 12) in random position.
+- Ship and asteroid movement wrap to the screen.
+- Ship appears in sector near wormhole using "launch" mechanics.
+- Wormhole can be used by "land" and "auto-pilot" mechanics (similar to stations).
+- Temporary:
+  - Entering wormhole ways to Hangar screen.
+  - Add a Wormhole iconButton (icon.wormhole) near the "Launch" button to start loose asteroid belt sector.
 
 ## Audio
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).

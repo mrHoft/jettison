@@ -8,7 +8,7 @@ import { HangarScreen } from '~/screen/hangar'
 import { LoadingScreen } from '~/screen/loading'
 import { ScreenManager } from '~/screen/manager'
 import { MenuScreen } from '~/screen/menu'
-import { SpaceScreen } from '~/screen/space'
+import { StarSystemScreen } from '~/screen/starSystem'
 import { log } from '~/service/log'
 import { gameState } from '~/state/state'
 import { injector } from '~/utils/inject'
@@ -62,7 +62,7 @@ const boot = async () => {
     const manager = new ScreenManager(app)
     manager.register('menu', new MenuScreen())
     manager.register('hangar', new HangarScreen(app))
-    manager.register('space', new SpaceScreen())
+    manager.register('space', new StarSystemScreen())
     manager.register('docking', new DockingScreen())
     gameState.set('menu')
 

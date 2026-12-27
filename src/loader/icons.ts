@@ -25,5 +25,6 @@ export const assetsIcons: ResolvedAsset[] = [
   { alias: 'icon.power', src: '/assets/icons/power.svg' },
   { alias: 'icon.energy', src: '/assets/icons/energy.svg' },
   { alias: 'icon.range', src: '/assets/icons/range.svg' },
-  { alias: 'icon.lidar', src: '/assets/icons/lidar.svg' }
+  { alias: 'icon.lidar', src: '/assets/icons/lidar.svg' },
+  { alias: 'icon.wormhole', src: '/assets/icons/wormhole.svg' }
 ]

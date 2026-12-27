@@ -9,24 +9,21 @@ import { profile, type EquipmentKind } from '~/game/profile'
 import { world } from '~/game/world'
 import { gameState } from '~/state/state'
 import { ScreenBase } from '~/screen/base'
-import { EquipmentPanel } from '~/screen/equipment'
-import { TradePanel, type TradeRow } from '~/screen/trade'
-import { UpgradesPanel } from '~/screen/upgrades'
+import { EquipmentPanel } from '~/screen/components/equipment'
+import { HangarMenu, type HangarPanelId } from '~/screen/components/hangarMenu'
+import { TradePanel, type TradeRow } from '~/screen/components/trade'
+import { UpgradesPanel } from '~/screen/components/upgrades'
 import { Backdrop } from '~/ui/backdrop'
 import { COLOR } from '~/ui/const'
 import { Credits } from '~/ui/credits'
 import { formatCredits } from '~/ui/format'
 import { ScreenHeader } from '~/ui/header'
 import { IconButton } from '~/ui/iconButton'
-import { createLabel } from '~/ui/label'
 import { ShipStats } from '~/ui/shipStats'
 import { UnitStats } from '~/ui/unitStats'
 
 const MARGIN = 44
 const MENU_SIZE = 86
-const MENU_GAP = 10
-
-type PanelId = 'cargo' | 'ships' | 'units' | 'modules' | 'upgrades'
 
 export class HangarScreen extends ScreenBase {
   protected readonly name = 'hangar'
@@ -44,23 +41,11 @@ export class HangarScreen extends ScreenBase {
   private readonly unitStats = new UnitStats()
   private readonly credits = new Credits()
 
-  private readonly cargoButton = new IconButton({ alias: 'icon.cargo', label: 'Cargo', size: MENU_SIZE, onClick: () => this.select('cargo') })
-  private readonly shipButton = new IconButton({ alias: 'icon.ship', label: 'Ships', size: MENU_SIZE, onClick: () => this.select('ships') })
-  private readonly unitButton = new IconButton({ alias: 'icon.unit', label: 'Units', size: MENU_SIZE, onClick: () => this.select('units') })
-  private readonly moduleButton = new IconButton({ alias: 'icon.module', label: 'Modules', size: MENU_SIZE, onClick: () => this.select('modules') })
-  private readonly upgradeButton = new IconButton({ alias: 'icon.upgrade', label: 'Upgrades', size: MENU_SIZE, onClick: () => this.select('upgrades') })
-  private readonly repairButton = new IconButton({ alias: 'icon.repair', label: 'Repair', size: MENU_SIZE, onClick: () => this.repair() })
-  private readonly fuelButton = new IconButton({ alias: 'icon.fuel', label: 'Fuel', size: MENU_SIZE, onClick: () => this.refuel() })
-  private readonly menuButtons = [
-    this.cargoButton,
-    this.shipButton,
-    this.unitButton,
-    this.moduleButton,
-    this.upgradeButton,
-    this.repairButton,
-    this.fuelButton,
-  ]
-  private readonly menu = new Container()
+  private readonly menu = new HangarMenu({
+    onSelect: id => this.select(id),
+    onRepair: () => this.repair(),
+    onRefuel: () => this.refuel(),
+  })
   private readonly trade: TradePanel
   private readonly equipment: EquipmentPanel
   private readonly upgradesPanel: UpgradesPanel
@@ -76,7 +61,7 @@ export class HangarScreen extends ScreenBase {
     size: MENU_SIZE,
     onClick: () => gameState.set('menu'),
   })
-  private selected: PanelId | null = null
+  private selected: HangarPanelId | null = null
   private viewWidth = 0
   private viewHeight = 0
 
@@ -94,7 +79,6 @@ export class HangarScreen extends ScreenBase {
   }
 
   protected build(layer: Container) {
-    this.menu.addChild(...this.menuButtons)
     layer.addChild(
       this.backdrop,
       this.header,
@@ -123,16 +107,7 @@ export class HangarScreen extends ScreenBase {
     this.header.position.set(MARGIN, 28)
     this.credits.position.set(width - MARGIN, 30)
 
-    const menuHeight = this.menuButtons.length * MENU_SIZE + (this.menuButtons.length - 1) * MENU_GAP
-    const menuTop = Math.max(150, (height - menuHeight) / 2)
-    const menuAvailable = height - menuTop - MARGIN - 12
-    const menuScale = Math.min(1, Math.max(0, menuAvailable / menuHeight))
-    this.menu.scale.set(menuScale)
-    this.menu.position.set(
-      MARGIN + (MENU_SIZE * menuScale) / 2,
-      menuTop + (MENU_SIZE * menuScale) / 2,
-    )
-    this.menuButtons.forEach((button, index) => { button.position.set(0, index * (MENU_SIZE + MENU_GAP)) })
+    this.menu.layout(MARGIN, height, MARGIN + 12)
 
     this.layoutContent()
 
@@ -187,7 +162,7 @@ export class HangarScreen extends ScreenBase {
     }
   }
 
-  private select(id: PanelId) {
+  private select(id: HangarPanelId) {
     this.selected = id
     this.refresh()
   }
@@ -202,8 +177,9 @@ export class HangarScreen extends ScreenBase {
     this.backdrop.setTexture(ship.id === 'ship01' ? 'hangar_ship01' : 'hangar_empty')
     if (this.viewWidth > 0) this.backdrop.layout(this.viewWidth, this.viewHeight)
 
-    this.updateMenuState()
-    this.updateServiceButtons()
+    this.menu.setSelected(this.selected)
+    this.menu.refresh()
+    this.launchButton.setEnabled(profile.fuel > 0)
     this.refreshPanel()
     this.layoutContent()
   }
@@ -240,44 +216,10 @@ export class HangarScreen extends ScreenBase {
     this.updateEquipmentHeader(kind)
     if (creditsChanged) {
       this.credits.setCredits(profile.credits)
-      this.updateServiceButtons()
+      this.menu.refresh()
       this.updateEquipmentGoods(kind)
     }
     this.layoutContent()
-  }
-
-  private updateMenuState() {
-    this.cargoButton.setActive(this.selected === 'cargo')
-    this.shipButton.setActive(this.selected === 'ships')
-    this.unitButton.setActive(this.selected === 'units')
-    this.moduleButton.setActive(this.selected === 'modules')
-    this.upgradeButton.setActive(this.selected === 'upgrades')
-  }
-
-  private updateServiceButtons() {
-    const repairCost = profile.repairCost
-    const refuelCost = profile.refuelCost
-    this.cargoButton.setLabel(this.menuButtonLabel('Cargo', `${profile.cargo.used}/${profile.cargo.capacity}`))
-    this.repairButton.setLabel(this.menuButtonLabel('Repair', `${formatCredits(repairCost)} cr`))
-    this.fuelButton.setLabel(this.menuButtonLabel('Fuel', `${formatCredits(refuelCost)} cr`))
-    this.repairButton.setEnabled(repairCost > 0 && profile.canAfford(repairCost))
-    this.fuelButton.setEnabled(refuelCost > 0 && profile.canAfford(refuelCost))
-    this.launchButton.setEnabled(profile.fuel > 0)
-  }
-
-  private menuButtonLabel(title: string, value: string): Container {
-    const container = new Container()
-    const label = createLabel(title.toUpperCase(), { size: 10, color: COLOR.ice, letterSpacing: 1, weight: 'bold' })
-    const valueLabel = createLabel(value, { size: 10, color: COLOR.orange80, weight: 'bold' })
-    label.anchor.set(0, 0.5)
-    valueLabel.anchor.set(0, 0.5)
-    const gap = 6
-    const total = label.width + gap + valueLabel.width
-    const left = -(total * 0.5)
-    label.position.set(left, 0)
-    valueLabel.position.set(left + label.width + gap, 0)
-    container.addChild(label, valueLabel)
-    return container
   }
 
   private refreshPanel() {
