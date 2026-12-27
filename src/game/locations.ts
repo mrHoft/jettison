@@ -3,9 +3,9 @@ import { Container, Graphics, Rectangle, Sprite } from 'pixi.js'
 import type { PlanetSpec, StarSystem, StationSpec } from '~/data/types'
 import { target } from '~/game/target'
 
-export type LocationKind = 'station' | 'planet'
+export type LocationKind = 'station' | 'planet' | 'wormhole'
 
-interface LocationOptions {
+export interface LocationOptions {
   kind: LocationKind
   name: string
   description: string

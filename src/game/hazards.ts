@@ -1,11 +1,26 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js'
 
-import type { HazardKind } from '~/data/types'
+import { SECTOR_KINDS } from '~/data/sectors'
+import type { HazardKind, SectorKind } from '~/data/types'
 import { Random } from '~/utils/random'
 import { PROPS } from '~/game/props'
 import type { PlayerShip } from '~/game/player'
 
-const HAZARD_SEED = 0x0badc0de
+/** Selects the hazard kinds present in a generated sector using runtime randomness. */
+export function rollHazardKinds(kind: SectorKind): HazardKind[] {
+  const count = SECTOR_KINDS[kind].hazardCount
+  if (count <= 0 || PROPS.hazards.kinds.length === 0) return []
+  const rng = new Random(Random.seed())
+  const pool = [...PROPS.hazards.kinds]
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = rng.int(0, i)
+    const swap = pool[i]
+    pool[i] = pool[j]
+    pool[j] = swap
+  }
+  if (count < pool.length) pool.length = count
+  return pool
+}
 
 const {
   radiation: {
@@ -18,7 +33,6 @@ const {
     duration: radiationDuration,
     cooldown: radiationCooldown,
     speedRange: radiationSpeedRange,
-    crackle: radiationCrackle,
   },
   shower: {
     firstDelay: showerFirstDelay,
@@ -51,7 +65,6 @@ interface MeteorImpact {
 
 export interface HazardOptions {
   kinds?: HazardKind[]
-  seed?: number
 }
 
 /**
@@ -66,8 +79,6 @@ export class HazardSystem extends Container {
 
   private readonly radiation = new Container()
   private readonly radiationShape = new Graphics()
-  private readonly crackles: Sprite[] = []
-  private readonly crackleFrames: Texture[]
   private readonly impactLayer = new Container()
   private readonly impactFrames: Texture[]
   private readonly impacts: MeteorImpact[] = []
@@ -77,6 +88,8 @@ export class HazardSystem extends Container {
   private readonly meteors: MeteorStreak[] = []
   private viewWidth = 0
   private viewHeight = 0
+  private shipX = 0
+  private shipY = 0
   private time = 0
 
   private radX = 0
@@ -84,11 +97,11 @@ export class HazardSystem extends Container {
   private radVx = 0
   private radiationActive = false
   private radiationLeft = 0
-  private nextRadiation: number
+  private nextRadiation = 0
 
   private showerActive = false
   private showerLeft = 0
-  private nextShower: number
+  private nextShower = 0
   private hitTimer = 0
   private meteorAccumulator = 0
 
@@ -96,20 +109,10 @@ export class HazardSystem extends Container {
     super()
     const kinds: HazardKind[] = options.kinds ?? [...PROPS.hazards.kinds]
     this.kinds = new Set(kinds)
-    this.rng = new Random(options.seed ?? HAZARD_SEED)
-    this.nextRadiation = this.rng.range(radiationFirstDelay[0], radiationFirstDelay[1])
-    this.nextShower = this.rng.range(showerFirstDelay[0], showerFirstDelay[1])
+    this.rng = new Random(Random.seed())
+    this.scheduleHazards()
     this.radiation.rotation = radiationRotation
-    this.crackleFrames = radiationCrackle.frames.map(alias => Texture.from(alias))
     this.radiation.addChild(this.radiationShape)
-    for (let i = 0; i < radiationCrackle.count; i += 1) {
-      const crackle = new Sprite(this.crackleFrames[0])
-      crackle.anchor.set(0.5)
-      crackle.tint = radiationColor
-      crackle.visible = false
-      this.crackles.push(crackle)
-      this.radiation.addChild(crackle)
-    }
     this.impactFrames = meteorImpact.frames.map(alias => Texture.from(alias))
     this.addChild(this.radiation, this.impactLayer, this.graphics)
   }
@@ -127,9 +130,21 @@ export class HazardSystem extends Container {
     this.kinds.clear()
     for (const kind of kinds) this.kinds.add(kind)
     this.radiationActive = false
+    this.radiationLeft = 0
+    this.radiationDrain = 0
     this.showerActive = false
+    this.showerLeft = 0
+    this.hitTimer = 0
+    this.meteorAccumulator = 0
+    this.hullDamage = 0
     this.meteors.length = 0
     this.clearImpacts()
+    this.scheduleHazards()
+  }
+
+  private scheduleHazards() {
+    this.nextRadiation = this.rng.range(radiationFirstDelay[0], radiationFirstDelay[1])
+    this.nextShower = this.rng.range(showerFirstDelay[0], showerFirstDelay[1])
   }
 
   /** Stores viewport dimensions used by the hazard wave and meteor streaks. */
@@ -139,12 +154,23 @@ export class HazardSystem extends Container {
     if (width > 0 && height > 0) this.radY = height * 0.5
   }
 
-  /** Advances hazards and returns the radiation energy drain per second. */
-  public update(deltaSeconds: number, ship: PlayerShip): number {
+  /**
+   * Advances hazards and returns the radiation energy drain per second.
+   * `shipX`/`shipY` are the ship's screen-space position; they default to the
+   * viewport center for camera-following systems.
+   */
+  public update(
+    deltaSeconds: number,
+    ship: PlayerShip,
+    shipX = this.viewWidth * 0.5,
+    shipY = this.viewHeight * 0.5,
+  ): number {
     const dt = deltaSeconds
     this.radiationDrain = 0
     this.hullDamage = 0
     this.time += dt
+    this.shipX = shipX
+    this.shipY = shipY
 
     if (this.kinds.has('radiation')) {
       this.updateRadiation(dt)
@@ -177,11 +203,10 @@ export class HazardSystem extends Container {
     this.radX += this.radVx * dt
     this.wrapRadiation()
 
-    // The ship stays centered on screen, so hazards test the viewport center.
     const halfLength = this.viewWidth * radiationLengthFactor * 0.5
     const halfThickness = this.viewHeight * radiationThicknessFactor * 0.5
-    const dx = this.viewWidth * 0.5 - this.radX
-    const dy = this.viewHeight * 0.5 - this.radY
+    const dx = this.shipX - this.radX
+    const dy = this.shipY - this.radY
     const cos = Math.cos(radiationRotation)
     const sin = Math.sin(radiationRotation)
     const localX = dx * cos + dy * sin
@@ -270,8 +295,8 @@ export class HazardSystem extends Container {
     const angle = this.rng.range(0, Math.PI * 2)
     const radius = this.rng.range(0, meteorImpact.spread)
     sprite.position.set(
-      this.viewWidth * 0.5 + Math.cos(angle) * radius,
-      this.viewHeight * 0.5 + Math.sin(angle) * radius,
+      this.shipX + Math.cos(angle) * radius,
+      this.shipY + Math.sin(angle) * radius,
     )
     sprite.rotation = this.rng.range(0, Math.PI * 2)
     const scale = this.rng.range(meteorImpact.scale[0], meteorImpact.scale[1])
@@ -299,28 +324,6 @@ export class HazardSystem extends Container {
   private clearImpacts() {
     for (const impact of this.impacts) impact.sprite.destroy()
     this.impacts.length = 0
-  }
-
-  private drawCrackles(length: number, thickness: number) {
-    const frames = this.crackleFrames
-    if (frames.length === 0 || this.crackles.length === 0) return
-    const frameWidth = frames[0].width || 200
-    const frameHeight = frames[0].height || 200
-    const spacing = length / this.crackles.length
-    const scaleX = spacing / frameWidth * radiationCrackle.scaleX
-    const scaleY = thickness / frameHeight * radiationCrackle.scaleY
-    for (let i = 0; i < this.crackles.length; i += 1) {
-      const sprite = this.crackles[i]
-      const frame = ((this.time / radiationCrackle.frameTime + i * 3.4) | 0) % frames.length
-      sprite.texture = frames[frame]
-      sprite.visible = true
-      sprite.position.set(
-        -length * 0.5 + spacing * (i + 0.5) + Math.sin(this.time * 2.4 + i * 1.7) * spacing * 0.06,
-        Math.sin(this.time * 3.1 + i * 2.3) * thickness * 0.12,
-      )
-      sprite.scale.set(scaleX, scaleY)
-      sprite.alpha = radiationCrackle.alpha * (0.58 + 0.42 * Math.abs(Math.sin(this.time * 4.2 + i * 1.9)))
-    }
   }
 
   private wrapRadiation() {
@@ -356,7 +359,6 @@ export class HazardSystem extends Container {
           .rect(-length * 0.4, -thickness * 0.2, length * 0.8, thickness * 0.4)
           .stroke({ width: 1, color: radiationColor, alpha: 0.175 * pulse })
       }
-      this.drawCrackles(length, thickness)
     }
 
     for (const meteor of this.meteors) {

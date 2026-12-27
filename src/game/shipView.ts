@@ -8,12 +8,19 @@ import { clamp } from '~/utils/math'
 import { Random } from '~/utils/random'
 
 const { jetFrames: jetFrameAliases, damage: damageProps } = PROPS.shipView
+const { crackle: crackleProps } = PROPS.hazards.radiation
 
 let jetFrames: Texture[] | null = null
+let crackleFrames: Texture[] | null = null
 
 function getJetFrames(): Texture[] {
   if (!jetFrames) jetFrames = jetFrameAliases.map(alias => Texture.from(alias))
   return jetFrames
+}
+
+function getCrackleFrames(): Texture[] {
+  if (!crackleFrames) crackleFrames = crackleProps.frames.map(alias => Texture.from(alias))
+  return crackleFrames
 }
 
 interface Jet {
@@ -51,11 +58,13 @@ export class ShipView extends Container {
   private readonly damagePatches: DamagePatch[] = []
   private readonly mains: Jet[] = []
   private readonly sides: Jet[] = []
+  private readonly radiationCrackle: Sprite
   private time = 0
   private tilt = 1
   private hullRatio = 1
   private maskedDamage = -1
   private damageFlash = 0
+  private inRadiation = false
 
   constructor(shipId: string, scheme: ShipScheme) {
     super()
@@ -91,10 +100,17 @@ export class ShipView extends Container {
 
     scheme.engine.main.forEach((anchor, index) => this.mains.push(addJet(anchor, false, index)))
     scheme.engine.side.forEach((anchor, index) => this.sides.push(addJet(anchor, true, index)))
+
+    this.radiationCrackle = new Sprite(getCrackleFrames()[0])
+    this.radiationCrackle.anchor.set(0.5)
+    this.radiationCrackle.alpha = crackleProps.alpha
+    this.radiationCrackle.visible = false
+    this.addChild(this.radiationCrackle)
   }
 
-  public update(deltaMS: number, controls: FlightControls, hullRatio = 1) {
+  public update(deltaMS: number, controls: FlightControls, hullRatio = 1, inRadiation = false) {
     this.time += deltaMS
+    this.inRadiation = inRadiation
     const frames = getJetFrames()
     const thrust = clamp(controls.thrust, 0, 1)
     const brake = clamp(controls.brake, 0, 1)
@@ -112,6 +128,17 @@ export class ShipView extends Container {
       this.animateJet(jet, Math.max(brake, turnStrength), frames)
     })
     this.updateDamage(deltaMS, hullRatio)
+    this.updateRadiationCrackle()
+  }
+
+  private updateRadiationCrackle() {
+    const sprite = this.radiationCrackle
+    sprite.visible = this.inRadiation
+    if (!this.inRadiation) return
+    const frames = getCrackleFrames()
+    if (frames.length === 0) return
+    const frame = (((this.time / 1000) / crackleProps.frameTime) | 0) % frames.length
+    sprite.texture = frames[frame]
   }
 
   private animateJet(jet: Jet, strength: number, frames: Texture[]) {

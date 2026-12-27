@@ -330,6 +330,7 @@ export class StarSystemScreen extends ScreenBase {
       deltaSeconds,
       { thrust, brake, turn },
       extractorDrain + tractorDrain + moduleDrain + radiationDrain,
+      this.hazards.inRadiation,
     )
     this.field.update(deltaSeconds)
     this.locations.update(deltaSeconds, this.ship.body.x, this.ship.body.y)

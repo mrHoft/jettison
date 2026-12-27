@@ -35,6 +35,17 @@ export const SPACE_OBJECTS = {
     alias: Array.from({ length: 16 }, (_, index) => `asteroid${String(index + 1).padStart(2, '0')}`),
     baseSize: 86,
   },
+  wormhole: {
+    alias: Array.from({ length: 12 }, (_, index) => `wormhole_${String(index + 1).padStart(2, '0')}`),
+    baseSize: [22, 26] as [number, number],
+    animation: { frameTime: 95 },
+    descriptions: [
+      'Collapsing wormhole · Emergency transit',
+      'Tidal aperture · Unstable readings',
+      'Event horizon · Hangar uplink detected',
+      'Warped space · Transit window open',
+    ],
+  },
   satellite: {
     alias: Array.from({ length: 10 }, (_, index) => `satellite${String(index + 1).padStart(2, '0')}`),
     baseSize: [14, 18] as [number, number],

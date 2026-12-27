@@ -94,7 +94,8 @@ export interface SectorConfig {
   asteroidDensity: number
   stationChance: number
   planetChance: number
-  hazardChance: number
+  /** Number of distinct hazards present in sectors of this kind. */
+  hazardCount: number
 }
 
 export interface SatelliteSpec {

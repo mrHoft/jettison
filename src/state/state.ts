@@ -1,4 +1,4 @@
-export const GAME_STATES = ['boot', 'menu', 'hangar', 'space', 'docking'] as const
+export const GAME_STATES = ['boot', 'menu', 'hangar', 'space', 'asteroid', 'docking'] as const
 
 export type GameState = (typeof GAME_STATES)[number]
 

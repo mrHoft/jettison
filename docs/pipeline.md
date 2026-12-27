@@ -108,15 +108,16 @@
   - Tractor Beam: Dotted line with head ('gripper' texture).
 - Implement ship VFX:
   - Meteor shower impact animation (explosion_01-16 64x64px).
-  - Radiation field energetic crackle animation (crackle_01-09 200x200px).
+  - Ship energetic crackle animation while inside a radiation field (crackle_01-09 200x200px).
   - Hull damage mask.
-- `src/game/unitVfx.ts` (`UnitVfx`) renders pulsed `texture_ray` beams from extractor anchors with a target ring, plus a two-stage cerulean tractor beam: the beam front travels outward from the ship to the mineral with outward-flowing dots and a moving `gripper`, then the gripper locks on and dots flow back toward the ship while the mineral is pulled in; `StarSystemScreen` hosts it in the world layer and clears it while landing/unmounted. `HazardSystem` plays 16-frame meteor impact explosions near the centered ship on hull hits and loops 9-frame radiation crackle sprites across the active radiation band. `ShipView` reveals a seeded red damage overlay masked to growing blotches as hull health drops, flashing on fresh damage.
+- `src/game/unitVfx.ts` (`UnitVfx`) renders pulsed `texture_ray` beams from extractor anchors with a target ring, plus a two-stage cerulean tractor beam: the beam front travels outward from the ship to the mineral with outward-flowing dots and a moving `gripper`, then the gripper locks on and dots flow back toward the ship while the mineral is pulled in; `StarSystemScreen` hosts it in the world layer and clears it while landing/unmounted. `HazardSystem` plays 16-frame meteor impact explosions near the centered ship on hull hits, and `ShipView` loops the untinted 9-frame radiation crackle over the ship while it is inside the active radiation band. `ShipView` reveals a seeded red damage overlay masked to growing blotches as hull health drops, flashing on fresh damage.
 
-## Asteroid sector
+## Asteroid sector (done)
 Create AsteroidSectorScreen (similar to src/screen/starSystem.ts):
 - Both for SECTOR_KINDS.loose and dense.
 - Field with asteroids, each with its own vector, velocity and rotation.
 - Handle asteroid collision.
+- Enable hazards.
 - One animated wormhole (wormhole_01 - 12) in random position.
 - Ship and asteroid movement wrap to the screen.
 - Ship appears in sector near wormhole using "launch" mechanics.
@@ -124,6 +125,7 @@ Create AsteroidSectorScreen (similar to src/screen/starSystem.ts):
 - Temporary:
   - Entering wormhole ways to Hangar screen.
   - Add a Wormhole iconButton (icon.wormhole) near the "Launch" button to start loose asteroid belt sector.
+- `src/screen/asteroidSector.ts` extends the space flow for free-floating `loose`/`dense` belts: `AsteroidField.populateSector` spawns drifting asteroids scaled by sector density and wraps asteroids/chunks to screen bounds, the ship wraps while flying, and a single random animated `Wormhole` (`src/game/obj/wormhole.ts`) uses the shared launch/docking/autopilot mechanics; entering it opens the hangar with a `wormhole` dock target. The hangar has a `Wormhole` icon button beside Launch that starts the loose belt. Sector hazards use the shared `HazardSystem` (radiation drain and meteor showers selected once per generated sector from `SECTOR_KINDS[kind].hazardCount` using runtime randomness, with screen-space ship coordinates so impacts and radiation track the wrapped ship).
 
 ## Audio
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).

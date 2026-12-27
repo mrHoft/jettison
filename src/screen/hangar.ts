@@ -55,6 +55,12 @@ export class HangarScreen extends ScreenBase {
     size: MENU_SIZE,
     onClick: () => gameState.set('space'),
   })
+  private readonly wormholeButton = new IconButton({
+    alias: 'icon.wormhole',
+    label: 'Wormhole',
+    size: MENU_SIZE,
+    onClick: () => gameState.set('asteroid'),
+  })
   private readonly menuButton = new IconButton({
     alias: 'icon.menu',
     label: 'Menu',
@@ -90,6 +96,7 @@ export class HangarScreen extends ScreenBase {
       this.shipStats,
       this.unitStats,
       this.launchButton,
+      this.wormholeButton,
       this.menuButton,
     )
   }
@@ -112,10 +119,12 @@ export class HangarScreen extends ScreenBase {
     this.layoutContent()
 
     const y = height - MARGIN - MENU_SIZE / 2
-    this.menuButton.position.set(width - MARGIN - MENU_SIZE / 2, y)
-    this.launchButton.position.set(width - MARGIN - MENU_SIZE - 12 - MENU_SIZE / 2, y)
+    const menuX = width - MARGIN - MENU_SIZE / 2
+    this.menuButton.position.set(menuX, y)
+    this.launchButton.position.set(menuX - MENU_SIZE - 12, y)
+    this.wormholeButton.position.set(menuX - (MENU_SIZE + 12) * 2, y)
 
-    const statsMargin = MARGIN + MENU_SIZE * 2 + 12
+    const statsMargin = MARGIN + MENU_SIZE * 3 + 24
     this.shipStats.layout(Math.max(180, width - statsMargin * 2))
     this.shipStats.position.set(width / 2, height - 54)
     this.layoutUnitStats()
@@ -180,6 +189,7 @@ export class HangarScreen extends ScreenBase {
     this.menu.setSelected(this.selected)
     this.menu.refresh()
     this.launchButton.setEnabled(profile.fuel > 0)
+    this.wormholeButton.setEnabled(profile.fuel > 0)
     this.refreshPanel()
     this.layoutContent()
   }

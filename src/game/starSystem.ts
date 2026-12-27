@@ -1,9 +1,9 @@
 import { SECTOR_KINDS } from '~/data/sectors'
 import { SPACE_OBJECTS } from '~/data/spaceObjects'
+import { rollHazardKinds } from '~/game/hazards'
 import { PROPS } from '~/game/props'
 import type {
   BeltSpec,
-  HazardKind,
   PlanetSpec,
   SatelliteSpec,
   SectorKind,
@@ -146,14 +146,7 @@ export function generateStarSystem(seed = DEFAULT_SYSTEM_SEED): StarSystem {
     stations.push(makeStation(rng, cursor + rng.range(140, 260), direction, stationFrames.pop() ?? SPACE_OBJECTS.station.alias[0]))
   }
 
-  // Sector hazardChance is the chance a system has any hazards; kinds are picked separately.
-  const hazards: HazardKind[] = []
-  if (rng.next() < config.hazardChance) {
-    const pool = [...PROPS.hazards.kinds]
-    shuffle(pool, rng)
-    hazards.push(pool[0])
-    if (pool.length > 1 && rng.next() < PROPS.hazards.secondKindChance) hazards.push(pool[1])
-  }
+  const hazards = rollHazardKinds(kind)
 
   return {
     id: `${kind}-${seed.toString(16)}`,

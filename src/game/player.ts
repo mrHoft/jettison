@@ -157,7 +157,7 @@ export class PlayerShip extends Container {
     }
   }
 
-  public update(deltaSeconds: number, controls: FlightControls, energyDrain = 0) {
+  public update(deltaSeconds: number, controls: FlightControls, energyDrain = 0, inRadiation = false) {
     const flight: FlightControls = {
       thrust: controls.thrust,
       brake: controls.brake,
@@ -166,6 +166,6 @@ export class PlayerShip extends Container {
     this.body.update(deltaSeconds, flight, energyDrain)
     this.position.set(this.body.x, this.body.y)
     this.rotation = this.body.angle
-    this.view.update(deltaSeconds * 1000, flight, this.body.hullRatio)
+    this.view.update(deltaSeconds * 1000, flight, this.body.hullRatio, inRadiation)
   }
 }

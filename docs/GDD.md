@@ -84,7 +84,7 @@ Hull capacity, Cargo size, Unit/Module slot counts. Upgraded via hangar credits.
 
 ### Hazard Visual Effects
 - Meteor shower impact animation.
-- Radiation field energetic crackle animation.
+- Ship energetic crackle animation while inside a radiation field.
 
 ## 7. UI / UX
 ### Space HUD

@@ -1,10 +1,12 @@
 import { Container } from 'pixi.js'
 
 import { MINERALS } from '~/data/minerals'
+import { SECTOR_KINDS } from '~/data/sectors'
 import { SPACE_OBJECTS } from '~/data/spaceObjects'
-import type { BeltSpec, Mineral, StarSystem } from '~/data/types'
+import type { BeltSpec, Mineral, SectorKind, StarSystem } from '~/data/types'
 import { PROPS } from '~/game/props'
 import { Random } from '~/utils/random'
+import { wrap } from '~/utils/math'
 import { Asteroid, LooseMineral } from '~/game/obj/asteroid'
 
 const MINERAL_LIST = Object.values(MINERALS)
@@ -13,6 +15,12 @@ const DEFAULT_SEED = 0x5eed1234
 const TAU = 6.283185307179586
 const { directions } = PROPS.asteroidField
 const { baseSize: asteroidBaseSize } = SPACE_OBJECTS.asteroid
+const {
+  baseAsteroidCount,
+  speedRange,
+  spinRange,
+  spawnClearance,
+} = PROPS.asteroidSector
 
 /** Owns orbiting belt asteroids and loose mineral chunks for the space screen. */
 export class AsteroidField extends Container {
@@ -22,6 +30,8 @@ export class AsteroidField extends Container {
   private readonly chunkLayer = new Container()
   private rng = new Random(DEFAULT_SEED)
   private populated = false
+  private boundsWidth = 0
+  private boundsHeight = 0
 
   constructor() {
     super()
@@ -42,6 +52,37 @@ export class AsteroidField extends Container {
     }
   }
 
+  /** Spawns free-floating asteroids for an asteroid sector with screen wrapping. */
+  public populateSector(
+    kind: SectorKind,
+    seed: number,
+    width: number,
+    height: number,
+    avoidX = 0,
+    avoidY = 0,
+    avoidRadius = 0,
+  ) {
+    if (this.populated) return
+    this.populated = true
+    this.rng = new Random(seed ^ 0xc0ffee)
+    this.setBounds(width, height)
+
+    const rng = new Random(seed ^ 0xa57e201d)
+    const count = (baseAsteroidCount * SECTOR_KINDS[kind].asteroidDensity) | 0
+    for (let i = 0; i < count; i += 1) {
+      this.spawnFreeAsteroid(rng, width, height, avoidX, avoidY, avoidRadius)
+    }
+  }
+
+  /** Updates the toroidal wrap bounds for wandering sector objects. */
+  public setBounds(width: number, height: number) {
+    this.boundsWidth = width
+    this.boundsHeight = height
+    if (width <= 0 || height <= 0) return
+    for (const asteroid of this.asteroids) this.wrapAsteroid(asteroid)
+    for (const chunk of this.chunks) this.wrapChunk(chunk)
+  }
+
   public update(deltaSeconds: number) {
     for (let i = this.asteroids.length - 1; i >= 0; i -= 1) {
       const asteroid = this.asteroids[i]
@@ -50,10 +91,12 @@ export class AsteroidField extends Container {
         continue
       }
       asteroid.update(deltaSeconds)
+      if (this.boundsWidth > 0 && this.boundsHeight > 0) this.wrapAsteroid(asteroid)
     }
 
     for (const chunk of this.chunks) {
       chunk.update(deltaSeconds)
+      if (this.boundsWidth > 0 && this.boundsHeight > 0) this.wrapChunk(chunk)
     }
   }
 
@@ -79,12 +122,7 @@ export class AsteroidField extends Container {
   }
 
   private spawnBeltAsteroid(belt: BeltSpec, rng: Random) {
-    const mineral = this.pickMineral(rng)
-    const amount = rng.int(6, 16) + (mineral.size - 1) * 2
-    const sizeFactor = rng.range(0.78, 1.28)
-    const radius = (asteroidBaseSize + amount * 1.3) * sizeFactor * 0.2
-
-    const asteroid = new Asteroid(mineral, amount, radius, rng)
+    const asteroid = this.makeAsteroid(rng)
     const orbitRadius = belt.radius + rng.range(-belt.width * 0.5, belt.width * 0.5)
     asteroid.orbitRadius = orbitRadius
     asteroid.orbitAngle = rng.range(0, TAU)
@@ -94,6 +132,56 @@ export class AsteroidField extends Container {
 
     this.asteroidLayer.addChild(asteroid)
     this.asteroids.push(asteroid)
+  }
+
+  private spawnFreeAsteroid(
+    rng: Random,
+    width: number,
+    height: number,
+    avoidX: number,
+    avoidY: number,
+    avoidRadius: number,
+  ) {
+    const asteroid = this.makeAsteroid(rng)
+    const clearance = avoidRadius + asteroid.radius + spawnClearance
+    let x = rng.range(0, width)
+    let y = rng.range(0, height)
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      const dx = x - avoidX
+      const dy = y - avoidY
+      if (dx * dx + dy * dy >= clearance * clearance) break
+      x = rng.range(0, width)
+      y = rng.range(0, height)
+    }
+
+    const heading = rng.range(0, TAU)
+    const speed = rng.range(speedRange[0], speedRange[1])
+    asteroid.x = x
+    asteroid.y = y
+    asteroid.vx = Math.cos(heading) * speed
+    asteroid.vy = Math.sin(heading) * speed
+    asteroid.spin = rng.range(spinRange[0], spinRange[1])
+
+    this.asteroidLayer.addChild(asteroid)
+    this.asteroids.push(asteroid)
+  }
+
+  private makeAsteroid(rng: Random): Asteroid {
+    const mineral = this.pickMineral(rng)
+    const amount = rng.int(6, 16) + (mineral.size - 1) * 2
+    const sizeFactor = rng.range(0.78, 1.28)
+    const radius = (asteroidBaseSize + amount * 1.3) * sizeFactor * 0.2
+    return new Asteroid(mineral, amount, radius, rng)
+  }
+
+  private wrapAsteroid(asteroid: Asteroid) {
+    asteroid.x = wrap(asteroid.x, this.boundsWidth)
+    asteroid.y = wrap(asteroid.y, this.boundsHeight)
+  }
+
+  private wrapChunk(chunk: LooseMineral) {
+    chunk.x = wrap(chunk.x, this.boundsWidth)
+    chunk.y = wrap(chunk.y, this.boundsHeight)
   }
 
   private pickMineral(rng: Random): Mineral {

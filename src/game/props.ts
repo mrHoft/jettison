@@ -38,6 +38,17 @@ export const PROPS = {
       [0.7, -0.7],
     ] as ReadonlyArray<readonly [number, number]>,
   },
+  /** Free-floating asteroid sector population, drift and wormhole placement. */
+  asteroidSector: {
+    baseAsteroidCount: 40,
+    speedRange: [8, 28] as [number, number],
+    spinRange: [-0.45, 0.45] as [number, number],
+    spawnClearance: 24,
+    wormhole: {
+      triggerPadding: 64,
+      positionMargin: 150,
+    },
+  },
   /** Deep background starfield. */
   starfield: {
     dotCount: 220,
@@ -161,8 +172,6 @@ export const PROPS = {
   /** Environmental hazards. */
   hazards: {
     kinds: ['radiation', 'meteor-shower'] as readonly HazardKind[],
-    /** Chance a hazardous system contains a second hazard kind. */
-    secondKindChance: 0.25,
     radiation: {
       lengthFactor: 1.5,
       thicknessFactor: 0.2,
@@ -176,9 +185,6 @@ export const PROPS = {
       crackle: {
         frames: Array.from({ length: 9 }, (_, index) => `crackle_${String(index + 1).padStart(2, '0')}`),
         frameTime: 0.085,
-        count: 6,
-        scaleX: 1.1,
-        scaleY: 1.35,
         alpha: 0.8,
       },
     },

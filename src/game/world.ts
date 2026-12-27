@@ -1,7 +1,7 @@
 import type { StarSystem } from '~/data/types'
 import { PROPS } from '~/game/props'
 
-export type DockKind = 'station' | 'planet'
+export type DockKind = 'station' | 'planet' | 'wormhole'
 
 export interface DockTarget {
   kind: DockKind
