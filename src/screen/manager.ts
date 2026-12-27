@@ -3,6 +3,8 @@ import { Container, type Application, type Ticker } from 'pixi.js'
 import { log } from '~/service/log'
 import { gameState, type GameState } from '~/state/state'
 import type { Screen } from '~/screen/types'
+import { FloatingMessage } from '~/ui/message'
+import { injector } from '~/utils/inject'
 
 /** Switches screens in response to game state changes and forwards resize/tick. */
 export class ScreenManager {
@@ -16,6 +18,7 @@ export class ScreenManager {
     this.app = app
     this.root.label = 'screens'
     app.stage.addChild(this.root)
+    injector.createInstance(FloatingMessage, { app })
     app.ticker.add(this.tick)
     app.renderer.on('resize', this.resize)
     gameState.onChange(this.switch)

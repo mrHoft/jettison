@@ -8,6 +8,11 @@ const { collectRadius, maxChunkSpeed, beamSpeed, minTravelTime } = PROPS.tractor
 
 export type TractorStage = 'travel' | 'pull'
 
+export interface GatheredMineral {
+  mineralId: string
+  amount: number
+}
+
 /**
  * Tractor beam. Automatically targets the nearest collectible loose mineral in
  * range: first the beam travels to the chunk, then it pulls it into the cargo bay.
@@ -20,6 +25,8 @@ export class TractorSystem {
   public active = false
   public stage: TractorStage = 'travel'
   public travelProgress = 0
+  /** Minerals pulled into the cargo bay during the current update. */
+  public readonly gathered: GatheredMineral[] = []
   private travelTarget: LooseMineral | null = null
   private travelElapsed = 0
   private travelDuration = minTravelTime
@@ -39,6 +46,7 @@ export class TractorSystem {
   public update(deltaSeconds: number, ship: ShipBody, field: AsteroidField): number {
     this.target = null
     this.active = false
+    this.gathered.length = 0
     if (this.units.length === 0 || this.range <= 0 || !ship.hasEnergy) {
       this.resetTravel()
       return 0
@@ -101,9 +109,11 @@ export class TractorSystem {
     }
 
     if (distance <= collectRadius) {
-      const added = ship.cargo.add(nearest.mineralId, nearest.amount)
+      const mineralId = nearest.mineralId
+      const added = ship.cargo.add(mineralId, nearest.amount)
       if (added > 0) {
         field.removeChunk(nearest)
+        this.gathered.push({ mineralId, amount: added })
         this.target = null
         this.resetTravel()
       }

@@ -127,6 +127,15 @@ Create AsteroidSectorScreen (similar to src/screen/starSystem.ts):
   - Add a Wormhole iconButton (icon.wormhole) near the "Launch" button to start loose asteroid belt sector.
 - `src/screen/asteroidSector.ts` extends the space flow for free-floating `loose`/`dense` belts: `AsteroidField.populateSector` spawns drifting asteroids scaled by sector density and wraps asteroids/chunks to screen bounds, the ship wraps while flying, and a single random animated `Wormhole` (`src/game/obj/wormhole.ts`) uses the shared launch/docking/autopilot mechanics; entering it opens the hangar with a `wormhole` dock target. The hangar has a `Wormhole` icon button beside Launch that starts the loose belt. Sector hazards use the shared `HazardSystem` (radiation drain and meteor showers selected once per generated sector from `SECTOR_KINDS[kind].hazardCount` using runtime randomness, with screen-space ship coordinates so impacts and radiation track the wrapped ship).
 
+## Floating messages (done)
+- injector.createInstance(FloatingMessage, {app}) in ScreenManager.
+- inject and add FloatingMessage.element to StarSystemScreen, AsteroidSectorScreen.
+- Call FloatingMessage.show for:
+  - hull damage (icon.hull, red, damage value).
+  - mineral gather (icon.crystal, mineral color, mineral value).
+  - unit lost (unit icon, red, no label).
+- `ScreenManager` creates the shared `FloatingMessage` via the injector; both space screens reattach `FloatingMessage.element` on mount and set its origin (screen center in open space, the wrapped ship position in asteroid sectors) and `TractorSystem.gathered` reports chunks collected each update. Collisions/meteors show hull damage, tractor pickups show the mineral's value on a crystal icon colored by mineral, and destroyed units show their unit icon with a red outline flash.
+
 ## Audio
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).
 - Add SFX (collisions, thrusters, extractors).

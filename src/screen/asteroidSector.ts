@@ -1,8 +1,10 @@
-import { Container } from 'pixi.js'
+import { Container, Sprite } from 'pixi.js'
 
+import { MINERALS } from '~/data/minerals'
 import { SECTOR_KINDS } from '~/data/sectors'
 import { SHIP_FRAME_SIZE } from '~/data/ship.scheme'
 import { SPACE_OBJECTS } from '~/data/spaceObjects'
+import { unitIcon } from '~/data/units'
 import type { SectorKind } from '~/data/types'
 import { AsteroidField } from '~/game/asteroidField'
 import { Autopilot } from '~/game/autopilot'
@@ -25,12 +27,14 @@ import { input } from '~/input/input'
 import { gameState } from '~/state/state'
 import { clamp, ratioOf, wrap } from '~/utils/math'
 import { Random } from '~/utils/random'
+import { inject } from '~/utils/inject'
 import { ScreenBase } from '~/screen/base'
 import { COLOR } from '~/ui/const'
 import { ScreenHeader } from '~/ui/header'
 import { ShipHud, SPEED_GAUGE_MULTIPLIER } from '~/ui/shipHud'
 import { IconButton } from '~/ui/iconButton'
 import { createLabel } from '~/ui/label'
+import { FloatingMessage } from '~/ui/message'
 import { UnitStats } from '~/ui/unitStats'
 
 const MARGIN = 44
@@ -102,6 +106,7 @@ export class AsteroidSectorScreen extends ScreenBase {
   })
   private readonly hud = new ShipHud()
   private readonly unitStats = new UnitStats()
+  private readonly messages = inject(FloatingMessage)
   private viewWidth = 0
   private viewHeight = 0
   private baseScale = 0.4
@@ -182,6 +187,7 @@ export class AsteroidSectorScreen extends ScreenBase {
   }
 
   protected onMount() {
+    this.layer.addChild(this.messages.element)
     if (profile.shipId !== this.shipId || profile.revision !== this.shipRevision) this.rebuildShip()
     this.unitStats.setUnits(profile.unitIds, profile.unitIntegrity)
     this.syncUnitHeat()
@@ -218,6 +224,7 @@ export class AsteroidSectorScreen extends ScreenBase {
     this.viewWidth = width
     this.viewHeight = height
     this.baseScale = clamp(Math.min(width, height) / 1800, 0.25, 0.55)
+    this.messages.setOrigin(this.ship.body.x, this.ship.body.y)
 
     if (!this.initialized && width > 0 && height > 0) {
       this.initSector(width, height)
@@ -346,6 +353,7 @@ export class AsteroidSectorScreen extends ScreenBase {
     const moduleDrain = this.modules.update(deltaSeconds, this.ship)
     const extractorDrain = this.extractor.update(deltaSeconds, body, this.field, controls.action && !near)
     const tractorDrain = this.tractor.update(deltaSeconds, body, this.field)
+    this.showGatheredMinerals()
     this.ship.update(
       deltaSeconds,
       { thrust, brake, turn },
@@ -358,11 +366,13 @@ export class AsteroidSectorScreen extends ScreenBase {
 
     const collisions = resolveShipAsteroidCollisions(this.ship, this.field)
     if (this.hazards.hullDamage > 0) {
+      this.showHullDamage(this.hazards.hullDamage)
       this.showAlert(`METEOR HIT -${Math.round(this.hazards.hullDamage)}`)
     }
     if (collisions.length > 0) this.handleCollisions(collisions)
     this.wrapShip()
     this.ship.position.set(body.x, body.y)
+    this.messages.setOrigin(body.x, body.y)
     profile.syncVitals(body.hull, body.fuel)
     this.syncUnitIntegrity()
 
@@ -482,6 +492,7 @@ export class AsteroidSectorScreen extends ScreenBase {
     const event = this.landing.update(deltaSeconds, body)
     this.ship.position.set(body.x, body.y)
     this.ship.rotation = body.angle
+    this.messages.setOrigin(body.x, body.y)
     this.applyShipScale()
     profile.syncVitals(body.hull, body.fuel)
     this.syncUnitIntegrity()
@@ -535,7 +546,10 @@ export class AsteroidSectorScreen extends ScreenBase {
     }
 
     if (destroyed.length > 0) {
-      for (const impact of destroyed) profile.loseUnitAt(impact.slot)
+      for (const impact of destroyed) {
+        profile.loseUnitAt(impact.slot)
+        this.showUnitLost(impact.unit.id)
+      }
       this.shipRevision = profile.revision
       this.unitStats.setUnits(profile.unitIds, profile.unitIntegrity)
       this.extractor.setUnits(this.ship.units, this.ship.unitSlots)
@@ -548,6 +562,37 @@ export class AsteroidSectorScreen extends ScreenBase {
       const unitSuffix = damagedCount > 0 ? ' · UNITS DAMAGED' : ''
       this.showAlert(`HULL IMPACT -${Math.round(totalDamage)}${unitSuffix}`)
     }
+    if (totalDamage > 0) this.showHullDamage(totalDamage)
+  }
+
+  private showHullDamage(damage: number) {
+    if (damage <= 0) return
+    this.messages.show({
+      icon: Sprite.from('icon.hull'),
+      color: COLOR.red,
+      text: `${Math.round(damage)}`,
+    })
+  }
+
+  private showGatheredMinerals() {
+    for (const { mineralId, amount } of this.tractor.gathered) {
+      const mineral = MINERALS[mineralId]
+      if (!mineral) continue
+      this.messages.show({
+        icon: Sprite.from('icon.crystal'),
+        color: mineral.color,
+        text: `${mineral.value * amount}`,
+      })
+    }
+  }
+
+  private showUnitLost(unitId: string) {
+    const icon = unitIcon(unitId)
+    if (!icon) return
+    this.messages.show({
+      icon: Sprite.from(icon),
+      color: COLOR.red,
+    })
   }
 
   private showAlert(text: string, seconds = 2.2) {
