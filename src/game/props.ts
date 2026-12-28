@@ -116,8 +116,8 @@ export const PROPS = {
   },
   /** Player ship defaults and collision/impact thresholds. */
   player: {
-    defaultUnitLoadout: ['extractor1', 'tractor1'],
-    defaultModuleLoadout: ['auto_repair1'],
+    defaultUnitLoadout: ['extractor01', 'gripper01'],
+    defaultModuleLoadout: ['repair_bot01'],
     shipCollisionRadius: 38,
     sideImpactMargin: 6,
   },

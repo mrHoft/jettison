@@ -28,15 +28,15 @@ export interface EquipmentCallbacks {
 const UNIT_CODES: Record<UnitType, string> = {
   extractor: 'EXT',
   tractor: 'TRC',
-  thruster: 'THR',
-  shield: 'SHD',
-  generator: 'GEN',
 }
 
 const MODULE_CODES: Record<ModuleType, string> = {
-  'auto_repair': 'RPR',
-  'mineral_scanner': 'SCN',
-  'shield_generator': 'SHD'
+  engine: 'ENG',
+  turn_engine: 'TRN',
+  generator: 'GEN',
+  repair_bot: 'RPR',
+  shield_generator: 'SHD',
+  scanner: 'SCN',
 }
 
 function itemCode(kind: EquipmentKind, item: Unit | Module): string {
@@ -48,7 +48,7 @@ function itemCode(kind: EquipmentKind, item: Unit | Module): string {
 function itemAccent(kind: EquipmentKind, item: Unit | Module): number {
   if (kind === 'module') return COLOR.orange80
   const type = (item as Unit).type
-  return type === 'extractor' || type === 'thruster' ? COLOR.orange60 : COLOR.cerulean
+  return type === 'extractor' ? COLOR.orange60 : COLOR.cerulean
 }
 
 function itemSummary(kind: EquipmentKind, item: Unit | Module): string {

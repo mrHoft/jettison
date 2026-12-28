@@ -67,6 +67,7 @@ export const spriteSheet: Record<string, SpritesheetData> = {
     },
     meta: { scale: 1 }
   },
+  // Space objects
   wormhole_set: {
     frames: {
       'wormhole_01': { frame: { x: 0, y: 0, w: 100, h: 200 } },
@@ -197,6 +198,7 @@ export const spriteSheet: Record<string, SpritesheetData> = {
     },
     meta: { scale: 1 }
   },
+  // Modules
   engine_set: {
     frames: {
       'engine01': { frame: { x: 0, y: 0, w: 200, h: 200 } },
@@ -253,8 +255,8 @@ export const spriteSheet: Record<string, SpritesheetData> = {
       'repair_bot01': { frame: { x: 0, y: 0, w: 200, h: 128 } },
       'repair_bot02': { frame: { x: 200, y: 0, w: 200, h: 128 } },
       'repair_bot03': { frame: { x: 400, y: 0, w: 200, h: 128 } },
-      'repair_bot04': { frame: { x: 600, y: 200, w: 200, h: 128 } },
-      'repair_bot05': { frame: { x: 800, y: 200, w: 200, h: 128 } },
+      'repair_bot04': { frame: { x: 600, y: 0, w: 200, h: 128 } },
+      'repair_bot05': { frame: { x: 800, y: 0, w: 200, h: 128 } },
     },
     meta: { scale: 1 }
   },
@@ -263,8 +265,8 @@ export const spriteSheet: Record<string, SpritesheetData> = {
       'gripper01': { frame: { x: 0, y: 0, w: 200, h: 200 } },
       'gripper02': { frame: { x: 200, y: 0, w: 200, h: 200 } },
       'gripper03': { frame: { x: 400, y: 0, w: 200, h: 200 } },
-      'gripper04': { frame: { x: 600, y: 200, w: 200, h: 200 } },
-      'gripper05': { frame: { x: 800, y: 200, w: 200, h: 200 } },
+      'gripper04': { frame: { x: 600, y: 0, w: 200, h: 200 } },
+      'gripper05': { frame: { x: 800, y: 0, w: 200, h: 200 } },
     },
     meta: { scale: 1 }
   },

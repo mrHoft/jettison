@@ -108,9 +108,9 @@ class PlayerProfile {
   /** Total energy restored per second by the active ship's generator(s). */
   public get energyGeneration(): number {
     let generation = PROPS.flight.tuning.generatorRate
-    for (const id of this.units) {
-      const unit = id ? UNITS[id] : null
-      if (unit?.type === 'generator') generation += unit.power ?? 0
+    for (const id of this.modules) {
+      const module = id ? MODULES[id] : null
+      if (module?.type === 'generator') generation += module.value ?? 0
     }
     return generation
   }
@@ -129,12 +129,12 @@ class PlayerProfile {
     return consumption
   }
 
-  /** Total hull restored per second by fitted auto-repair modules. */
+  /** Total hull restored per second by fitted repair bot modules. */
   public get autoRepair(): number {
     let repair = 0
     for (const id of this.modules) {
       const module = id ? MODULES[id] : null
-      if (module?.type === 'auto-repair') repair += module.value ?? 0
+      if (module?.type === 'repair_bot') repair += module.value ?? 0
     }
     return repair
   }

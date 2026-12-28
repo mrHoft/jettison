@@ -11,6 +11,7 @@ import { gameState } from '~/state/state'
 import { ScreenBase } from '~/screen/base'
 import { EquipmentPanel } from '~/screen/components/equipment'
 import { HangarMenu, type HangarPanelId } from '~/screen/components/hangarMenu'
+import type { Characteristic } from '~/screen/components/stockItem'
 import { TradePanel, type TradeRow } from '~/screen/components/trade'
 import { UpgradesPanel } from '~/screen/components/upgrades'
 import { Backdrop } from '~/ui/backdrop'
@@ -314,27 +315,27 @@ export class HangarScreen extends ScreenBase {
   private equipmentRow(kind: EquipmentKind, item: Unit | Module): TradeRow {
     return {
       id: item.id,
-      thumb: kind === 'unit' ? 'icon.unit' : 'icon.module',
+      thumb: item.id,
       title: item.name,
-      subtitle: this.equipmentSubtitle(kind, item),
-      meta: `${formatCredits(item.price)} cr`,
+      subtitle: item.description,
+      meta: formatCredits(item.price),
+      metaIcon: 'icon.credits',
+      accent: COLOR.orange80,
+      characteristics: this.equipmentCharacteristics(kind, item),
       action: 'Buy',
       actionEnabled: profile.canAfford(item.price),
       onAction: () => this.buyEquipment(kind, item.id),
     }
   }
 
-  private equipmentSubtitle(kind: EquipmentKind, item: Unit | Module): string {
-    if (kind === 'module') {
-      const module = item as Module
-      const value = module.value !== undefined ? ` · V ${module.value}` : ''
-      return `${module.type} · ${module.energy}/s · WT ${module.weight}${value}`
-    }
-    const unit = item as Unit
-    const parts = [unit.type, `${unit.energy}/s`, `WT ${unit.weight}`]
-    if (unit.range !== undefined) parts.push(`${unit.range}px`)
-    if (unit.power !== undefined) parts.push(`P ${unit.power}`)
-    return parts.join(' · ')
+  private equipmentCharacteristics(kind: EquipmentKind, item: Unit | Module): Characteristic[] {
+    const characteristics: Characteristic[] = [{ icon: 'icon.weight', value: item.weight }]
+    const power = kind === 'unit' ? (item as Unit).power : (item as Module).value
+    if (power !== undefined) characteristics.push({ icon: 'icon.power', value: power })
+    if (item.energy) characteristics.push({ icon: 'icon.energy', value: `${item.energy}/s` })
+    const range = kind === 'unit' ? (item as Unit).range : (item as Module).range
+    if (range !== undefined) characteristics.push({ icon: 'icon.range', value: range })
+    return characteristics
   }
 
   private showUpgrades() {

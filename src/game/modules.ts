@@ -3,7 +3,7 @@ import type { PlayerShip } from '~/game/player'
 
 /**
  * Runs passive ship modules. Fitted modules draw energy while the ship has
- * power; auto-repair modules restore hull at their `value` rate (hull/s) and
+ * power; repair bot modules restore hull at their `value` rate (hull/s) and
  * repair unit integrity once the hull is full.
  */
 export class ModuleSystem {
@@ -22,7 +22,7 @@ export class ModuleSystem {
     let repairRate = 0
     for (const module of this.modules) {
       drain += module.energy
-      if (module.type === 'auto_repair') repairRate += module.value ?? 0
+      if (module.type === 'repair_bot') repairRate += module.value ?? 0
     }
     if (repairRate > 0) {
       const amount = repairRate * deltaSeconds

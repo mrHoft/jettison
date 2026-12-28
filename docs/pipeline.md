@@ -136,7 +136,7 @@ Create AsteroidSectorScreen (similar to src/screen/starSystem.ts):
   - unit lost (unit icon, red, no label).
 - `ScreenManager` creates the shared `FloatingMessage` via the injector; both space screens reattach `FloatingMessage.element` on mount and set its origin (screen center in open space, the wrapped ship position in asteroid sectors) and `TractorSystem.gathered` reports chunks collected each update. Collisions/meteors show hull damage, tractor pickups show the mineral's value on a crystal icon colored by mineral, and destroyed units show their unit icon with a red outline flash.
 
-## Units/Modules
+## Units/Modules (done)
 - Update MODULES (src/data/modules.ts) by adding a new ones:
 engine01-08 (module)
 turn_engine01-05 (module)
@@ -149,6 +149,7 @@ scanner01-04 (module)
 - Rename and destructure TradeItem (src/screen/components/trade.ts) to StockItem (src/screen/components/stockItem.ts).
 - Use unit/module texture for StockItem thumb.
 - Use icons icon.weight/icon.power/icon.energy/icon.range for unit/module characteristics.
+- `MODULES` now holds `engine`, `turn_engine`, `generator`, `repair_bot`, `shield_generator` and `scanner` sets (with `MODULE_ICONS` / `moduleIcon`), `UNITS` holds `extractor` and `tractor` (`gripper`) tiers, and defaults use `extractor01` + `gripper01` and `repair_bot01`. Generator energy now comes from fitted generator modules and repair bots use the `repair_bot` module type. `StockItem` (`src/screen/components/stockItem.ts`) is the extracted reusable row: equipment rows use the item texture as thumb, show description, credit-icon price, and weight/power/energy/range icon characteristics.
 
 ## Units/Modules menu update
 Slots in ship scheme:
