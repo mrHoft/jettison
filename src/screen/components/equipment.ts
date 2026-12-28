@@ -1,11 +1,11 @@
 import { Container, Graphics, Sprite, Texture, type Application } from 'pixi.js'
 
 import { getSlotAnchors, type AnchorPoint } from '~/data/ship.scheme'
-import { MODULES } from '~/data/modules'
-import type { Module, ModuleType, Unit, UnitType } from '~/data/types'
-import { UNITS } from '~/data/units'
+import { MODULES, moduleIcon } from '~/data/modules'
+import type { Module, Unit } from '~/data/types'
+import { UNITS, unitIcon } from '~/data/units'
 import { profile, type EquipmentKind } from '~/game/profile'
-import { Button } from '~/ui/button'
+import { StockItem, type Characteristic } from '~/screen/components/stockItem'
 import { COLOR } from '~/ui/const'
 import { formatCredits } from '~/ui/format'
 import { createLabel } from '~/ui/label'
@@ -13,10 +13,9 @@ import { Scroll, SCROLL_DMS } from '~/ui/scroll'
 
 const PAD = 20
 const SLOT_SIZE = 36
-const STORED_ROW_HEIGHT = 48
+const SLOT_ICON_SIZE = 22
+const STORED_ROW_HEIGHT = 72
 const STORED_ROW_GAP = 6
-const STORED_BUTTON_WIDTH = 54
-const STORED_BUTTON_HEIGHT = 24
 const SKETCH_SIZE = 200
 
 export interface EquipmentCallbacks {
@@ -25,43 +24,14 @@ export interface EquipmentCallbacks {
   onSell: (kind: EquipmentKind, id: string) => void
 }
 
-const UNIT_CODES: Record<UnitType, string> = {
-  extractor: 'EXT',
-  tractor: 'TRC',
-}
-
-const MODULE_CODES: Record<ModuleType, string> = {
-  engine: 'ENG',
-  turn_engine: 'TRN',
-  generator: 'GEN',
-  repair_bot: 'RPR',
-  shield_generator: 'SHD',
-  scanner: 'SCN',
-}
-
-function itemCode(kind: EquipmentKind, item: Unit | Module): string {
-  return kind === 'unit'
-    ? UNIT_CODES[(item as Unit).type]
-    : MODULE_CODES[(item as Module).type]
-}
-
-function itemAccent(kind: EquipmentKind, item: Unit | Module): number {
-  if (kind === 'module') return COLOR.orange80
-  const type = (item as Unit).type
-  return type === 'extractor' ? COLOR.orange60 : COLOR.cerulean
-}
-
-function itemSummary(kind: EquipmentKind, item: Unit | Module): string {
-  if (kind === 'module') {
-    const module = item as Module
-    const value = module.value !== undefined ? ` · V ${module.value}` : ''
-    return `${module.energy}/s · WT ${module.weight} · ${module.type}${value}`
-  }
-  const unit = item as Unit
-  const parts = [`${unit.energy}/s`, `WT ${unit.weight}`]
-  if (unit.range !== undefined) parts.push(`${unit.range}px`)
-  if (unit.power !== undefined) parts.push(`P ${unit.power}`)
-  return parts.join(' · ')
+export function equipmentCharacteristics(kind: EquipmentKind, item: Unit | Module): Characteristic[] {
+  const characteristics: Characteristic[] = [{ icon: 'icon.weight', value: item.weight }]
+  const power = kind === 'unit' ? (item as Unit).power : (item as Module).value
+  if (power !== undefined) characteristics.push({ icon: 'icon.power', value: power })
+  if (item.energy) characteristics.push({ icon: 'icon.energy', value: `${item.energy}/s` })
+  const range = kind === 'unit' ? (item as Unit).range : (item as Module).range
+  if (range !== undefined) characteristics.push({ icon: 'icon.range', value: range })
+  return characteristics
 }
 
 interface SlotMarker {
@@ -84,7 +54,7 @@ export class EquipmentPanel extends Container {
   private readonly scroll: Scroll
   private readonly callbacks: EquipmentCallbacks
   private readonly slotMarkers: SlotMarker[] = []
-  private readonly storedRows: StoredRow[] = []
+  private readonly storedRows: StockItem[] = []
   private kind: EquipmentKind = 'unit'
   private panelWidth = 0
   private panelHeight = 0
@@ -162,29 +132,39 @@ export class EquipmentPanel extends Container {
   private createSlotMarker(slot: number, item: Unit | Module | null): Container {
     const container = new Container()
     const bg = new Graphics()
-    const color = item ? itemAccent(this.kind, item) : COLOR.c40
     bg.roundRect(-SLOT_SIZE >> 1, -SLOT_SIZE >> 1, SLOT_SIZE, SLOT_SIZE, 8)
     if (item) {
-      bg.fill({ color, alpha: 0.26 }).stroke({ width: 2, color, alpha: 0.95 })
+      bg.fill({ color: COLOR.c10, alpha: 0.8 }).stroke({ width: 1, color: COLOR.c60, alpha: 0.85 })
+      const iconAlias = this.slotIcon(item) ?? (this.kind === 'unit' ? 'icon.unit' : 'icon.module')
+      const icon = Sprite.from(iconAlias)
+      icon.anchor.set(0.5)
+      icon.tint = COLOR.ice
+      const size = Math.max(icon.texture.width, icon.texture.height)
+      icon.scale.set(size > 0 ? SLOT_ICON_SIZE / size : 1)
+      container.addChild(bg, icon)
     } else {
-      bg.fill({ color: COLOR.c10, alpha: 0.68 }).stroke({ width: 1, color, alpha: 0.85 })
+      bg.fill({ color: COLOR.c10, alpha: 0.68 }).stroke({ width: 1, color: COLOR.c40, alpha: 0.85 })
+      const label = createLabel('+', {
+        size: 14,
+        color: COLOR.c50,
+        weight: 'bold',
+        anchor: 0.5,
+      })
+      container.addChild(bg, label)
     }
-    const label = createLabel(item ? itemCode(this.kind, item) : '+', {
-      size: item ? 10 : 14,
-      color: item ? COLOR.ice : COLOR.c50,
-      weight: 'bold',
-      anchor: 0.5,
-    })
-    container.addChild(bg, label)
     container.eventMode = 'static'
     container.cursor = 'pointer'
     container.on('pointerover', () => {
-      this.hoverText.style.fill = item ? color : COLOR.c70
+      this.hoverText.style.fill = item ? COLOR.c90 : COLOR.c70
       this.hoverText.text = item ? `${item.name} · click to unequip` : `Empty slot ${slot + 1} · click to equip`
     })
     container.on('pointerout', () => this.showHint())
     container.on('pointertap', () => this.callbacks.onSlot(this.kind, slot))
     return container
+  }
+
+  private slotIcon(item: Unit | Module): string | null {
+    return this.kind === 'unit' ? unitIcon(item.id) : moduleIcon(item.id)
   }
 
   private showHint() {
@@ -203,14 +183,21 @@ export class EquipmentPanel extends Container {
     for (const id of ids) {
       const item = this.kind === 'unit' ? UNITS[id] : MODULES[id]
       if (!item) continue
-      const row = new StoredRow({
-        kind: this.kind,
+      const count = profile.storedCount(this.kind, id)
+      const row = new StockItem({
         id,
-        item,
-        count: profile.storedCount(this.kind, id),
-        sellPrice: profile.sellPrice(this.kind, id),
-        canEquip: hasFreeSlot,
-        callbacks: this.callbacks,
+        thumb: item.id,
+        title: count > 1 ? `${item.name} ×${count}` : item.name,
+        subtitle: item.description,
+        meta: formatCredits(profile.sellPrice(this.kind, id)),
+        metaIcon: 'icon.credits',
+        accent: COLOR.orange80,
+        characteristics: equipmentCharacteristics(this.kind, item),
+        action: 'Sell',
+        onAction: () => this.callbacks.onSell(this.kind, id),
+        secondaryAction: 'Equip',
+        secondaryActionEnabled: hasFreeSlot,
+        onSecondaryAction: () => this.callbacks.onEquip(this.kind, id),
       })
       this.storedRows.push(row)
       this.storedLayer.addChild(row)
@@ -233,7 +220,7 @@ export class EquipmentPanel extends Container {
 
     const sketchTop = 88
     let sketchSize = width - PAD * 2
-    if (sketchSize > 205) sketchSize = 205
+    if (sketchSize > 180) sketchSize = 180
     const byHeight = height - 300
     if (sketchSize > byHeight) sketchSize = byHeight
     if (sketchSize < 90) sketchSize = 90
@@ -279,61 +266,3 @@ export class EquipmentPanel extends Container {
   }
 }
 
-interface StoredRowOptions {
-  kind: EquipmentKind
-  id: string
-  item: Unit | Module
-  count: number
-  sellPrice: number
-  canEquip: boolean
-  callbacks: EquipmentCallbacks
-}
-
-class StoredRow extends Container {
-  private readonly bg = new Graphics()
-  private readonly title: ReturnType<typeof createLabel>
-  private readonly meta: ReturnType<typeof createLabel>
-  private readonly equipButton: Button
-  private readonly sellButton: Button
-
-  constructor(options: StoredRowOptions) {
-    super()
-    const { kind, id, item, count, sellPrice, callbacks } = options
-    this.title = createLabel(count > 1 ? `${item.name} ×${count}` : item.name, { size: 12, weight: 'bold' })
-    this.meta = createLabel(`${itemSummary(kind, item)} · sell ${formatCredits(sellPrice)} cr`, {
-      size: 9,
-      color: COLOR.c70,
-      alpha: 0.9,
-    })
-    this.equipButton = new Button({
-      label: 'Equip',
-      width: STORED_BUTTON_WIDTH,
-      height: STORED_BUTTON_HEIGHT,
-      fontSize: 8,
-      onClick: () => callbacks.onEquip(kind, id),
-    })
-    this.equipButton.setEnabled(options.canEquip)
-    this.sellButton = new Button({
-      label: 'Sell',
-      width: STORED_BUTTON_WIDTH,
-      height: STORED_BUTTON_HEIGHT,
-      fontSize: 8,
-      onClick: () => callbacks.onSell(kind, id),
-    })
-    this.addChild(this.bg, this.title, this.meta, this.equipButton, this.sellButton)
-  }
-
-  public layout(width: number, height: number) {
-    this.bg
-      .clear()
-      .roundRect(0, 0, width, height, 8)
-      .fill({ color: COLOR.c10, alpha: 0.9 })
-      .stroke({ width: 1, color: COLOR.c20, alpha: 0.9 })
-    this.title.position.set(10, 7)
-    this.meta.position.set(10, 25)
-    const sellX = width - 10 - STORED_BUTTON_WIDTH * 0.5
-    const equipX = sellX - STORED_BUTTON_WIDTH - 6
-    this.sellButton.position.set(sellX, height * 0.5)
-    this.equipButton.position.set(equipX, height * 0.5)
-  }
-}

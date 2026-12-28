@@ -19,6 +19,10 @@ export interface StockItemOptions {
   action?: string
   actionEnabled?: boolean
   onAction?: () => void
+  /** Optional second button stacked above the main action, e.g. "Equip". */
+  secondaryAction?: string
+  secondaryActionEnabled?: boolean
+  onSecondaryAction?: () => void
   /** Texture alias shown as a small thumbnail. */
   thumb?: string
   /** Accent color used by the meta line (mineral color, etc). */
@@ -40,6 +44,7 @@ const PROPS = {
     height: 30,
     fontSize: 10,
     right: 16,
+    stackedGap: 4,
   },
   characteristic: {
     iconSize: 14,
@@ -100,6 +105,7 @@ export class StockItem extends Container {
   private readonly characteristicsLayer = new Container()
   private readonly characteristics: CharacteristicView[] = []
   private readonly action: Button | null
+  private readonly secondaryAction: Button | null
 
   constructor(options: StockItemOptions) {
     super()
@@ -149,6 +155,17 @@ export class StockItem extends Container {
       })
       : null
     if (this.action) this.action.setEnabled(options.actionEnabled ?? true)
+    const onSecondaryAction = options.onSecondaryAction
+    this.secondaryAction = options.secondaryAction && onSecondaryAction
+      ? new Button({
+        label: options.secondaryAction,
+        width: PROPS.action.width,
+        height: PROPS.action.height,
+        fontSize: PROPS.action.fontSize,
+        onClick: onSecondaryAction,
+      })
+      : null
+    if (this.secondaryAction) this.secondaryAction.setEnabled(options.secondaryActionEnabled ?? true)
 
     this.addChild(this.bg)
     if (this.thumb) this.addChild(this.thumb)
@@ -159,6 +176,7 @@ export class StockItem extends Container {
     for (const characteristic of this.characteristics) this.characteristicsLayer.addChild(characteristic)
     this.addChild(this.characteristicsLayer)
     if (this.action) this.addChild(this.action)
+    if (this.secondaryAction) this.addChild(this.secondaryAction)
   }
 
   public layout(width: number, height: number) {
@@ -179,7 +197,8 @@ export class StockItem extends Container {
     }
 
     const left = this.thumb ? padding + thumbSize + PROPS.thumb.gap : padding
-    const actionLeft = this.action ? width - PROPS.action.right - PROPS.action.width : width - padding
+    const hasAction = this.action !== null || this.secondaryAction !== null
+    const actionLeft = hasAction ? width - PROPS.action.right - PROPS.action.width : width - padding
     const maxTextWidth = Math.max(1, actionLeft - PROPS.thumb.gap - left)
     const compact = this.characteristics.length > 0
     if (compact) {
@@ -210,8 +229,17 @@ export class StockItem extends Container {
       if (this.meta) this.layoutMeta(left, height * 0.62, maxTextWidth)
     }
 
-    if (this.action) {
-      this.action.position.set(width - PROPS.action.right - PROPS.action.width * 0.5, height * 0.5)
+    const actionX = width - PROPS.action.right - PROPS.action.width * 0.5
+    if (this.action && this.secondaryAction) {
+      const { height: actionHeight, stackedGap } = PROPS.action
+      const totalHeight = actionHeight * 2 + stackedGap
+      const top = (height - totalHeight) * 0.5
+      this.secondaryAction.position.set(actionX, top + actionHeight * 0.5)
+      this.action.position.set(actionX, top + actionHeight + stackedGap + actionHeight * 0.5)
+    } else if (this.action) {
+      this.action.position.set(actionX, height * 0.5)
+    } else if (this.secondaryAction) {
+      this.secondaryAction.position.set(actionX, height * 0.5)
     }
   }
 

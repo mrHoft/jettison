@@ -151,12 +151,13 @@ scanner01-04 (module)
 - Use icons icon.weight/icon.power/icon.energy/icon.range for unit/module characteristics.
 - `MODULES` now holds `engine`, `turn_engine`, `generator`, `repair_bot`, `shield_generator` and `scanner` sets (with `MODULE_ICONS` / `moduleIcon`), `UNITS` holds `extractor` and `tractor` (`gripper`) tiers, and defaults use `extractor01` + `gripper01` and `repair_bot01`. Generator energy now comes from fitted generator modules and repair bots use the `repair_bot` module type. `StockItem` (`src/screen/components/stockItem.ts`) is the extracted reusable row: equipment rows use the item texture as thumb, show description, credit-icon price, and weight/power/energy/range icon characteristics.
 
-## Units/Modules menu update
+## Units/Modules menu update (done)
 Slots in ship scheme:
 - Draw unit icons (shield, scanner, tractor, extractor, fuel_tank, generator, engine, turn_engine, repair) instead of text.
 - Remove color.
 Unit/module list:
 - Use StockItem to make the same view as in trade (+ equip button).
+- `EquipmentPanel` slot markers render neutral tiles with `unitIcon`/`moduleIcon` icons (no per-type color accents), and stored unit/module rows are `StockItem` views with thumbnail, description, characteristics, sell price and stacked Sell/Equip actions (new optional secondary action support in `StockItem`, shared `equipmentCharacteristics` helper, wider equipment panel / smaller sketch to fit the fuller rows).
 
 ## Audio
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).
