@@ -34,10 +34,9 @@ const UNIT_CODES: Record<UnitType, string> = {
 }
 
 const MODULE_CODES: Record<ModuleType, string> = {
-  'auto-repair': 'RPR',
-  'signal-amplifier': 'AMP',
-  'mineral-scanner': 'SCN',
-  'lidar': 'LID',
+  'auto_repair': 'RPR',
+  'mineral_scanner': 'SCN',
+  'shield_generator': 'SHD'
 }
 
 function itemCode(kind: EquipmentKind, item: Unit | Module): string {

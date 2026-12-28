@@ -67,7 +67,7 @@
   - Sectioned bottom stats arcs (reuse Space HUD components but show max values).
   - Cargo display.
   - Remove textual stats.
-- `src/ui/shipHud.ts` provides shared `ShipHud` / `StatArc` / `CargoGauge`: 12-section arcs for speed, fuel, hull and energy with a numeric readout under each arc (gains flash `COLOR.green` then settle to normal, losses flash `COLOR.red` before clearing), plus a rounded cargo bar sectioned by capacity and colored by mineral stacks. `StarSystemScreen` feeds live ship/cargo values and moved the controls hint to the top. `src/ui/shipStats.ts` provides the separate Hangar `ShipStats` row in order engine, turn, fuel, cargo, hull, auto-repair, battery: square numeric stat badges, current fuel/hull arcs, cargo gauge, and a battery-style generator gauge (no icon) scaled by generation vs max energy consumption (red when consumption >= generation). Both screens dropped their textual stat readouts.
+- `src/ui/shipHud.ts` provides shared `ShipHud` / `StatArc` / `CargoGauge`: 12-section arcs for speed, fuel, hull and energy with a numeric readout under each arc (gains flash `COLOR.green` then settle to normal, losses flash `COLOR.red` before clearing), plus a rounded cargo bar sectioned by capacity and colored by mineral stacks. `StarSystemScreen` feeds live ship/cargo values and moved the controls hint to the top. `src/ui/shipStats.ts` provides the separate Hangar `ShipStats` row in order engine, turn, fuel, cargo, hull, auto_repair, battery: square numeric stat badges, current fuel/hull arcs, cargo gauge, and a battery-style generator gauge (no icon) scaled by generation vs max energy consumption (red when consumption >= generation). Both screens dropped their textual stat readouts.
 
 ## UnitStats (done)
 - Based on src/ui/indicator/simple.ts, make UnitIndicator component: rounded square with icon and integrity bar at bottom. Public methods:
@@ -91,7 +91,7 @@
 - Make units to lost integrity on collisions and destroy only if integrity drop <= 0.
 - Make auto repair to restore units integrity if hull is full.
 - Extend Hangar repair by repairing units (include repair cost calculation: the same price as for hull).
-- `PlayerShip` tracks runtime `unitIntegrity` (0..unit weight, with unit weight as each unit's max integrity) parallel to fitted units, `damageUnitsOnSide` reduces side-impacted units and destroys only at zero, and `repairUnits` restores them. Collision unit damage is hull damage scaled by `PROPS.collision.unitDamageScale` (0.15) so light impacts wear units gradually instead of destroying them immediately. `profile` stores slot-aligned integrity, syncs it with space, includes missing unit integrity in `repairCost`, and `repair()` restores hull plus all fitted units. `ModuleSystem` auto-repairs hull first, then unit integrity once hull is full. `UnitStats.setUnits` normalizes profile integrities to 0-100% so both screens show live bars, and collisions report `damaged`/`destroyed` unit impacts.
+- `PlayerShip` tracks runtime `unitIntegrity` (0..unit weight, with unit weight as each unit's max integrity) parallel to fitted units, `damageUnitsOnSide` reduces side-impacted units and destroys only at zero, and `repairUnits` restores them. Collision unit damage is hull damage scaled by `PROPS.collision.unitDamageScale` (0.15) so light impacts wear units gradually instead of destroying them immediately. `profile` stores slot-aligned integrity, syncs it with space, includes missing unit integrity in `repairCost`, and `repair()` restores hull plus all fitted units. `ModuleSystem` auto_repairs hull first, then unit integrity once hull is full. `UnitStats.setUnits` normalizes profile integrities to 0-100% so both screens show live bars, and collisions report `damaged`/`destroyed` unit impacts.
 
 ## Implement ship land/dock/launch mechanics: (done)
   - Change ship velocity to sync movement with planet/dock. The higher delta,- the longer animation.
@@ -135,6 +135,27 @@ Create AsteroidSectorScreen (similar to src/screen/starSystem.ts):
   - mineral gather (icon.crystal, mineral color, mineral value).
   - unit lost (unit icon, red, no label).
 - `ScreenManager` creates the shared `FloatingMessage` via the injector; both space screens reattach `FloatingMessage.element` on mount and set its origin (screen center in open space, the wrapped ship position in asteroid sectors) and `TractorSystem.gathered` reports chunks collected each update. Collisions/meteors show hull damage, tractor pickups show the mineral's value on a crystal icon colored by mineral, and destroyed units show their unit icon with a red outline flash.
+
+## Units/Modules
+- Update MODULES (src/data/modules.ts) by adding a new ones:
+engine01-08 (module)
+turn_engine01-05 (module)
+extractor01-09 (unit)
+generator01-09 (module)
+repair_bot01-05 (module)
+gripper01-05 (tractor) (unit)
+shield_generator01-09 (module)
+scanner01-04 (module)
+- Rename and destructure TradeItem (src/screen/components/trade.ts) to StockItem (src/screen/components/stockItem.ts).
+- Use unit/module texture for StockItem thumb.
+- Use icons icon.weight/icon.power/icon.energy/icon.range for unit/module characteristics.
+
+## Units/Modules menu update
+Slots in ship scheme:
+- Draw unit icons (shield, scanner, tractor, extractor, fuel_tank, generator, engine, turn_engine, repair) instead of text.
+- Remove color.
+Unit/module list:
+- Use StockItem to make the same view as in trade (+ equip button).
 
 ## Audio
 - Integrate dynamic Synthwave/ambient music (tempo shifts based on fuel/attack).

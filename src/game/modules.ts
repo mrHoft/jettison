@@ -22,7 +22,7 @@ export class ModuleSystem {
     let repairRate = 0
     for (const module of this.modules) {
       drain += module.energy
-      if (module.type === 'auto-repair') repairRate += module.value ?? 0
+      if (module.type === 'auto_repair') repairRate += module.value ?? 0
     }
     if (repairRate > 0) {
       const amount = repairRate * deltaSeconds

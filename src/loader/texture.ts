@@ -16,6 +16,10 @@ export const assetsTexture: ResolvedAsset[] = [
   { alias: 'turn_engine_set', src: '/assets/turn_engine_set.png' },
   { alias: 'extractor_set', src: '/assets/extractor_set.png' },
   { alias: 'generator_set', src: '/assets/generator_set.png' },
+  { alias: 'repair_bot_set', src: '/assets/repair_bot_set.png' },
+  { alias: 'gripper_set', src: '/assets/gripper_set.png' },
+  { alias: 'shield_generator_set', src: '/assets/shield_generator_set.png' },
+  { alias: 'scanner_set', src: '/assets/scanner_set.png' },
   // Star
   { alias: 'star1_set', src: '/assets/star1_set.png' },
   { alias: 'star2_set', src: '/assets/star2_set.png' },

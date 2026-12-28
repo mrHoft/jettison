@@ -21,6 +21,7 @@ export interface TradeRow {
   accent?: number
 }
 
+// TODO: Move constants to PROPS object
 const PAD = 24
 const ITEM_HEIGHT = 86
 const ITEM_GAP = 10

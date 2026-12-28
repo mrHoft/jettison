@@ -33,24 +33,24 @@ const units4 = slots([0.4, 0.26], [0.6, 0.26], [0.34, 0.5], [0.66, 0.5])
 const units5 = slots([0.5, 0.22], [0.36, 0.34], [0.64, 0.34], [0.28, 0.56], [0.72, 0.56])
 const units6 = slots([0.5, 0.2], [0.36, 0.3], [0.64, 0.3], [0.28, 0.5], [0.72, 0.5], [0.5, 0.32])
 
-const modules1 = slots([0.5, 0.55])
 const modules2 = slots([0.4, 0.55], [0.6, 0.55])
 const modules3 = slots([0.5, 0.52], [0.34, 0.6], [0.66, 0.6])
 const modules4 = slots([0.38, 0.54], [0.62, 0.54], [0.34, 0.66], [0.66, 0.66])
+const modules6 = slots([0.38, 0.54], [0.62, 0.54], [0.34, 0.66], [0.66, 0.66])  // TODO: extend to 6
 
 export const SHIPS: Record<string, ShipScheme> = {
-  ship01: { engine: { main: mainDual, side: sideJets }, extractor: extractorPair, units: units2, modules: modules1 },
-  ship02: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units2, modules: modules1 },
+  ship01: { engine: { main: mainDual, side: sideJets }, extractor: extractorPair, units: units2, modules: modules2 },
+  ship02: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units2, modules: modules2 },
   ship03: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units2, modules: modules2 },
-  ship04: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units3, modules: modules1 },
-  ship05: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units3, modules: modules2 },
-  ship06: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units3, modules: modules2 },
-  ship07: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units3, modules: modules2 },
-  ship08: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units4, modules: modules2 },
-  ship09: { engine: { main: mainDual, side: sideJets }, extractor: extractorPair, units: units4, modules: modules2 },
-  ship10: { engine: { main: mainDual, side: sideJets }, extractor: extractorPair, units: units4, modules: modules3 },
-  ship11: { engine: { main: mainDual, side: sideJets }, extractor: extractorPair, units: units5, modules: modules3 },
-  ship12: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units6, modules: modules4 },
+  ship04: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units3, modules: modules3 },
+  ship05: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units3, modules: modules3 },
+  ship06: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units3, modules: modules4 },
+  ship07: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units3, modules: modules4 },
+  ship08: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units4, modules: modules4 },
+  ship09: { engine: { main: mainDual, side: sideJets }, extractor: extractorPair, units: units4, modules: modules4 },
+  ship10: { engine: { main: mainDual, side: sideJets }, extractor: extractorPair, units: units4, modules: modules6 },
+  ship11: { engine: { main: mainDual, side: sideJets }, extractor: extractorPair, units: units5, modules: modules6 },
+  ship12: { engine: { main: mainWide, side: sideJets }, extractor: extractorPair, units: units6, modules: modules6 },
 }
 
 const FALLBACK_SCHEME = SHIPS.ship01

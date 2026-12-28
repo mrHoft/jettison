@@ -12,13 +12,12 @@ const assets = ([
 ] as ResolvedAsset[]).concat()
 let initialized = false
 
-
-const items = ['star1', 'star2', 'star3']
+const items = ['star1', 'star2']
 const defaultItem = items[0]
 const SCALE = 1
 
 async function parseSpriteSheet() {
-  const sheets = ['star1_set', 'star2_set', 'star3_set']
+  const sheets = ['star1_set', 'star2_set']
   for (const key of sheets) {
     const sheetData = spriteSheet[key]
     if (!Assets.cache.has(Object.keys(sheetData.frames)[0])) {
@@ -45,7 +44,7 @@ export default async function sampleSystemStar({ app, nav }: { app: Application,
   const draw = (item: string) => {
     container.removeChildren()
     element?.destroy()
-    element = new SystemStar(item, 100)
+    element = new SystemStar(item, 150)
     container.addChild(element)
 
     element.start()

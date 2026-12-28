@@ -53,7 +53,7 @@ export interface Unit {
   price: number
 }
 
-export type ModuleType = 'auto-repair' | 'signal-amplifier' | 'mineral-scanner' | 'lidar'
+export type ModuleType = 'auto_repair' | 'mineral_scanner' | 'shield_generator'
 
 /** Passive ship system, consumes energy while powered. */
 export interface Module {
@@ -65,7 +65,7 @@ export interface Module {
   energy: number
   /** Component weight used in the ship loadout calculations. */
   weight: number
-  /** Effect strength: hull/s (auto-repair), range bonus fraction (amplifier), tier (scanner, lidar). */
+  /** Effect strength: hull/s (auto_repair), range bonus fraction (amplifier), tier (scanner). */
   value?: number
   price: number
 }

@@ -6,7 +6,7 @@ export const SPACE_OBJECTS = {
     animation: {
       frames: 14,
       frameTime: 90,
-      spriteRadius: 100,
+      spriteRadius: 200,
     },
   },
   planet: {
@@ -47,7 +47,7 @@ export const SPACE_OBJECTS = {
     ],
   },
   satellite: {
-    alias: Array.from({ length: 10 }, (_, index) => `satellite${String(index + 1).padStart(2, '0')}`),
+    alias: Array.from({ length: 11 }, (_, index) => `satellite${String(index + 1).padStart(2, '0')}`),
     baseSize: [14, 18] as [number, number],
   },
   station: {
