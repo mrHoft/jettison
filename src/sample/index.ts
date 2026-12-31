@@ -11,4 +11,6 @@ export const samples: Record<string, (() => Promise<TSampleFunction>) | null> = 
   ui: null,
   'Ship stats': async () => (await import('~/sample/shipStats')).default,
   'Ship hud': async () => (await import('~/sample/shipHud')).default,
+  'Ship': null,
+  'Ship grid': async () => (await import('~/sample/ship')).default,
 }

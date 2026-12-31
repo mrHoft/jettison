@@ -90,7 +90,7 @@ export class Renderer {
     const size = 128
     const container = new Container()
     const rect = new Graphics().rect(0, 0, size, size).fill(0xffffff)
-    rect.filters = [new BlurFilter({ strength: 28 })]
+    rect.filters = [new BlurFilter({ strength: 16 })]
     container.addChild(rect)
     const rectTexture = RenderTexture.create({ width: size, height: size })
     this.app.renderer.render({
@@ -103,7 +103,7 @@ export class Renderer {
     rect.destroy({ context: true })
 
     const circle = new Graphics().circle(size / 2, size / 2, size / 2).fill(0xffffff)
-    circle.filters = [new BlurFilter({ strength: 28 })]
+    circle.filters = [new BlurFilter({ strength: 16 })]
     container.addChild(circle)
     const rect1Texture = RenderTexture.create({ width: size, height: size })
     this.app.renderer.render({

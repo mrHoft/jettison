@@ -27,61 +27,51 @@ const MENU_SIZE = 86
 
 export class HangarScreen extends ScreenBase {
   protected readonly name = 'hangar'
-  private readonly backdrop = new Backdrop('hangar_ship01', 0.32)
-  private readonly header = new ScreenHeader({
-    title: 'Hangar',
-    subtitle: 'Docked · Orbital Station',
-    titleSize: 22,
-    subtitleSize: 18,
-    subtitleAlpha: 0.7,
-    subtitleLetterSpacing: 2,
-    subtitleGap: 30,
-  })
-  private readonly shipStats = new ShipStats()
-  private readonly unitStats = new UnitStats()
-  private readonly credits = new Credits()
-
-  private readonly menu = new HangarMenu({
-    onSelect: id => this.select(id),
-    onRepair: () => this.repair(),
-    onRefuel: () => this.refuel(),
-  })
+  private readonly backdrop: Backdrop
+  private readonly header: ScreenHeader
+  private readonly shipStats: ShipStats
+  private readonly unitStats: UnitStats
+  private readonly credits: Credits
+  private readonly menu: HangarMenu
   private readonly trade: TradePanel
   private readonly equipment: EquipmentPanel
   private readonly upgradesPanel: UpgradesPanel
-  private readonly launchButton = new IconButton({
-    alias: 'icon.launch',
-    label: 'Launch',
-    size: MENU_SIZE,
-    onClick: () => gameState.set('space'),
-  })
-  private readonly wormholeButton = new IconButton({
-    alias: 'icon.wormhole',
-    label: 'Wormhole',
-    size: MENU_SIZE,
-    onClick: () => gameState.set('asteroid'),
-  })
-  private readonly menuButton = new IconButton({
-    alias: 'icon.menu',
-    label: 'Menu',
-    size: MENU_SIZE,
-    onClick: () => gameState.set('menu'),
-  })
+  private readonly launchButton: IconButton
+  private readonly wormholeButton: IconButton
+  private readonly menuButton: IconButton
   private selected: HangarPanelId | null = null
   private viewWidth = 0
   private viewHeight = 0
 
   constructor(app: Application) {
     super()
+
+    this.header = new ScreenHeader({
+      title: 'Hangar',
+      subtitle: 'Docked · Orbital Station',
+      titleSize: 22,
+      subtitleSize: 18,
+      subtitleAlpha: 0.7,
+      subtitleLetterSpacing: 2,
+      subtitleGap: 30,
+    })
+    this.backdrop = new Backdrop('hangar_ship01', 0.32)
+    this.unitStats = new UnitStats()
+    this.shipStats = new ShipStats()
+    this.credits = new Credits()
+    this.menu = new HangarMenu({ onSelect: id => this.select(id), onRepair: () => this.repair(), onRefuel: () => this.refuel() })
     this.trade = new TradePanel(app)
     this.equipment = new EquipmentPanel(app, {
       onSlot: (kind, slot) => this.handleSlot(kind, slot),
       onEquip: (kind, id) => this.handleEquip(kind, id),
       onSell: (kind, id) => this.handleSell(kind, id),
     })
-    this.upgradesPanel = new UpgradesPanel(app, stat => this.handleUpgrade(stat))
     this.equipment.visible = false
+    this.upgradesPanel = new UpgradesPanel(app, stat => this.handleUpgrade(stat))
     this.upgradesPanel.visible = false
+    this.launchButton = new IconButton({ alias: 'icon.launch', label: 'Launch', size: MENU_SIZE, onClick: () => gameState.set('space') })
+    this.wormholeButton = new IconButton({ alias: 'icon.wormhole', label: 'Wormhole', size: MENU_SIZE, onClick: () => gameState.set('asteroid') })
+    this.menuButton = new IconButton({ alias: 'icon.menu', label: 'Menu', size: MENU_SIZE, onClick: () => gameState.set('menu') })
   }
 
   protected build(layer: Container) {
@@ -126,7 +116,7 @@ export class HangarScreen extends ScreenBase {
 
     const statsMargin = MARGIN + MENU_SIZE * 3 + 24
     this.shipStats.layout(Math.max(180, width - statsMargin * 2))
-    this.shipStats.position.set(width / 2, height - 54)
+    this.shipStats.position.set(width / 2, height - MARGIN - (this.shipStats.dms.height >> 1))
     this.layoutUnitStats()
   }
 

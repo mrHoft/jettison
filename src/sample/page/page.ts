@@ -4,7 +4,7 @@ import { samples } from '~/sample/index'
 import { StorageLocal } from '~/utils/storage.local'
 import { debounce } from '~/utils/throttle'
 
-import styles from '~/sample/sample.module.css'
+import styles from './sample.module.css'
 
 export class Sample {
   private app: Application

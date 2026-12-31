@@ -1,7 +1,7 @@
 import { Application } from 'pixi.js'
 
 import { Renderer } from '~/renderer'
-import { Sample } from '~/sample/page'
+import { Sample } from '~/sample/page/page'
 import { injector } from '~/utils/inject'
 
 import '~/global.css'

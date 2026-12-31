@@ -37,7 +37,10 @@ export class ShipStats extends Container {
     super()
     this.addChild(...this.items)
     this.widths = this.items.map(el => el.dms.width)
-    this.dms = { width: this.widths.reduce((acc, cur) => acc + cur, 0) + GAP * (this.widths.length - 1), height: 0 }
+    this.dms = {
+      width: this.widths.reduce((acc, cur) => acc + cur, 0) + GAP * (this.widths.length - 1),
+      height: this.items.reduce((acc, cur) => cur.dms.height > acc ? cur.dms.height : acc, 0)
+    }
     this.layout(this.dms.width)
   }
 

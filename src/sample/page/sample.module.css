@@ -52,5 +52,15 @@
   width: 8rem;
   background-color: #444;
   border-radius: 3px;
-  padding: 0 5px 5px;
+  padding: 5px;
+}
+
+.spoiler summary {
+  width: 100%;
+  list-style-position: inside;
+  user-select: none;
+}
+
+.spoiler summary:hover {
+  background-color: #666;
 }

@@ -5,7 +5,7 @@ import { inject } from '~/utils/inject'
 import { UI_FONT } from '~/ui/label'
 import { COLOR } from '~/ui/const'
 
-const HOVER_FADE_SPEED = 0.007
+const HOVER_FADE_SPEED = 0.005
 const BUTTON_RADIUS = 10
 const TEXTURE_PADDING = 26
 const BUTTON_SIZES = [100, 86, 64, 48]
@@ -137,13 +137,7 @@ export class IconButton extends Container {
     this.text = new Text({
       text: this.labelText,
       anchor: 0.5,
-      style: {
-        fontFamily: UI_FONT,
-        fontSize: 10,
-        fontWeight: 'bold',
-        letterSpacing: 1,
-        fill: COLOR.ice,
-      },
+      style: { fontFamily: UI_FONT, fontSize: 10, fontWeight: 'bold', letterSpacing: 1, fill: COLOR.ice },
     })
     this.labelLayer.position.set(0, this.size / 2 - 10)
     this.labelLayer.addChild(this.text)
@@ -155,11 +149,11 @@ export class IconButton extends Container {
     this.on('pointerover', () => {
       if (!this.enabled) return
       this.hovered = true
-      if (!this.active) this.fadeIn()
+      if (!this.active) this.tweenHoverTo(1)
     })
     this.on('pointerout', () => {
       this.hovered = false
-      if (!this.active) this.fadeOut()
+      if (!this.active) this.tweenHoverTo(0)
     })
     this.on('pointertap', () => {
       this.hovered = false
@@ -202,7 +196,7 @@ export class IconButton extends Container {
     if (active) {
       this.resetHover()
     } else if (this.hovered && this.enabled) {
-      this.fadeIn()
+      this.hover.alpha = 1
     }
   }
 
@@ -214,20 +208,12 @@ export class IconButton extends Container {
       this.hovered = false
       this.resetHover()
     }
-    this.alpha = enabled ? 1 : 0.32
+    this.alpha = enabled ? 1 : 0.5
   }
 
   public override destroy(options?: DestroyOptions) {
     this.stopTicking()
     super.destroy(options)
-  }
-
-  protected fadeIn() {
-    this.tweenHoverTo(1)
-  }
-
-  protected fadeOut() {
-    this.tweenHoverTo(0)
   }
 
   private tweenHoverTo(target: number) {
@@ -238,10 +224,10 @@ export class IconButton extends Container {
     }
     if (this.ticking) return
     this.ticking = true
-    this.ticker.add(this.tick)
+    this.ticker.add(this.hoverTicker)
   }
 
-  private readonly tick = (ticker: Ticker) => {
+  private hoverTicker = (ticker: Ticker) => {
     const step = ticker.deltaMS * HOVER_FADE_SPEED
     const current = this.hover.alpha
     const target = this.hoverTarget
@@ -266,6 +252,6 @@ export class IconButton extends Container {
   private stopTicking() {
     if (!this.ticking) return
     this.ticking = false
-    this.ticker.remove(this.tick)
+    this.ticker.remove(this.hoverTicker)
   }
 }

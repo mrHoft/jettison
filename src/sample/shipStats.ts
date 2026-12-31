@@ -1,4 +1,4 @@
-import { Application, Assets, Container } from 'pixi.js'
+import { Application, Assets, Container, Graphics } from 'pixi.js'
 
 import { ShipStats } from '~/ui/shipStats'
 
@@ -19,7 +19,8 @@ export default async function sampleShipStats({ app, nav }: { app: Application, 
   container.scale = SCALE
 
   const element = new ShipStats()
-  container.addChild(element)
+  const rect = new Graphics().rect(-element.dms.width >> 1, -element.dms.height >> 1, element.dms.width, element.dms.height).stroke(0x404040)
+  container.addChild(rect, element)
 
   container.position.set(app.screen.width * 0.5, app.screen.height * 0.5)
   app.stage.addChild(container)
